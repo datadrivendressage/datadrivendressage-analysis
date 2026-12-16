@@ -1,0 +1,7 @@
+# Raw and working data stay off GitHub
+data/
+*.dta
+*.csv
+*.xlsx
+*.xls
+*.smcl
