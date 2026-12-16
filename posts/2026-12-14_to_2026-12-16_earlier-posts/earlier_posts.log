@@ -1,0 +1,3779 @@
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+      name:  <unnamed>
+       log:  D:/datadrivendressage/data/output/medalists.log
+  log type:  text
+ opened on:  16 Dec 2026, 17:51:34
+
+. 
+. 
+. 
+. /******************************************************************************
+>   A  MEDIAN SCORES OF AA, JUNIORS AND OPEN RIDERS
+> ******************************************************************************/
+. 
+. * Rider type is set at the time of each test, using the class-name rule
+. * (st2): junior up to the rider's last junior/young rider class,
+. * open from their switch to Open-only classes, adult amateur otherwise.
+. * (This post used st2; the regression and breed posts use st.)
+. 
+. 
+. * ---- A.0  Sample -----------------------------------------------------------------
+. * Standard tests (no freestyles), Training to Grand Prix, scores 30-90%.
+. * Expect: 415,816 tests: AA 213,385, junior 112,889, open 89,542
+. 
+. use "$data/medalist_tests.dta", clear
+
+. keep if !missing(levnum, day) & inrange(sc, 30, 90) & !freestyle
+(56,861 observations deleted)
+
+. replace st = cond(!missing(last_jr2) & day <= last_jr2, "J",                    ///
+>              cond(!missing(to_open2) & day >= to_open2, "O", "A"))
+(22,166 real changes made)
+
+. count
+  415,816
+
+. tab st
+
+         st |      Freq.     Percent        Cum.
+------------+-----------------------------------
+          A |    213,385       51.32       51.32
+          J |    112,889       27.15       78.47
+          O |     89,542       21.53      100.00
+------------+-----------------------------------
+      Total |    415,816      100.00
+
+. 
+. 
+. * ---- A.1  Median score by level ---------------------------------------------------
+. * Expect (AA / junior / open), as in the post's median chart:
+. *   Training 64.5 / 65.5 / 67.2      First 63.7 / 64.9 / 66.1
+. *   Second   62.1 / 63.3 / 64.0      Third 61.5 / 63.3 / 63.2
+. *   Fourth   61.6 / 63.6 / 63.2      PSG   60.9 / 63.7 / 63.2
+. *   Inter I  62.6 / 64.6 / 64.1      Inter II 62.1 / 63.7 / 63.7
+. *   Grand Prix 60.7 / 63.1 / 62.2
+. 
+. foreach s in A J O {
+  2.     display as text _n "Rider type `s' (A = AA, J = junior, O = open)"
+  3.     tabstat sc if st == "`s'", by(levnum) stat(median n) format(%5.1f) nototal
+  4. }
+
+Rider type A (A = AA, J = junior, O = open)
+
+Summary for variables: sc
+     by categories of: levnum 
+
+    levnum |       p50         N
+-----------+--------------------
+  Training |      64.5   35693.0
+     First |      63.7   49100.0
+    Second |      62.1   38022.0
+     Third |      61.5   39691.0
+    Fourth |      61.6   20842.0
+       PSG |      60.9   17194.0
+   Inter I |      62.6    6904.0
+  Inter II |      62.1    2173.0
+Grand Prix |      60.7    3766.0
+--------------------------------
+
+Rider type J (A = AA, J = junior, O = open)
+
+Summary for variables: sc
+     by categories of: levnum 
+
+    levnum |       p50         N
+-----------+--------------------
+  Training |      65.5   28592.0
+     First |      64.9   27716.0
+    Second |      63.3   16541.0
+     Third |      63.3   16729.0
+    Fourth |      63.6    8723.0
+       PSG |      63.7    7674.0
+   Inter I |      64.6    3522.0
+  Inter II |      63.7    1340.0
+Grand Prix |      63.1    2052.0
+--------------------------------
+
+Rider type O (A = AA, J = junior, O = open)
+
+Summary for variables: sc
+     by categories of: levnum 
+
+    levnum |       p50         N
+-----------+--------------------
+  Training |      67.2   12220.0
+     First |      66.1   14917.0
+    Second |      64.0   11808.0
+     Third |      63.2   15760.0
+    Fourth |      63.2    9949.0
+       PSG |      63.2   11303.0
+   Inter I |      64.1    6214.0
+  Inter II |      63.7    2127.0
+Grand Prix |      62.2    5244.0
+--------------------------------
+
+. 
+. 
+. * ---- A.2  How much the groups overlap ----------------------------------------
+. * Share of all tests at 63%+ and under 60%.
+. * Expect: 63%+  AA 46%, junior 61%, open 61%
+. *         <60%  AA 29%, junior 19%, open 18%
+. 
+. gen byte at63   = sc >= 63
+
+. gen byte under60 = sc < 60
+
+. tabstat at63 under60, by(st) stat(mean) format(%5.3f)
+
+Summary statistics: mean
+  by categories of: st 
+
+    st |      at63   under60
+-------+--------------------
+     A |     0.458     0.289
+     J |     0.607     0.187
+     O |     0.612     0.181
+-------+--------------------
+ Total |     0.532     0.238
+----------------------------
+
+. * Dotted lines on the chart: median of all tests. Expect AA 62.5, junior 64.3, open 64.3
+. tabstat sc, by(st) stat(median n) format(%5.1f)
+
+Summary for variables: sc
+     by categories of: st 
+
+    st |       p50         N
+-------+--------------------
+     A |      62.5  213385.0
+     J |      64.3  112889.0
+     O |      64.3   89542.0
+-------+--------------------
+ Total |      63.4  415816.0
+----------------------------
+
+. 
+. 
+. * ---- A.3  A random AA test vs. a random open test ---------------------------
+. * How often the AA test scores higher, from the ranks of all AA and open
+. * tests (ties count as half).
+. * Expect: about 4 in 10 (39.3 out of 100)
+. 
+. preserve
+
+.     keep if inlist(st, "A", "O")
+(112,889 observations deleted)
+
+.     egen double rk = rank(sc)
+
+.     quietly count if st == "A"
+
+.     local nA = r(N)
+
+.     quietly count if st == "O"
+
+.     local nO = r(N)
+
+.     quietly summarize rk if st == "A"
+
+.     local U = r(sum) - `nA' * (`nA' + 1) / 2
+
+.     display as result "AA test higher: " %4.1f 100 * `U' / (`nA' * `nO') " times out of 100"
+AA test higher: 39.3 times out of 100
+
+. restore
+
+. 
+. 
+. * ---- A.4  Scores rise the longer riders stay at a level ----------------------
+. * Second to Fourth, same rider + same horse + same level. Average of the
+. * first 3 months vs. later windows (2+ tests in each). Rider type is the
+. * one at the pair's first test.
+. * Expect (AA): +0.5 at 6-12 months (2,693 pairs), +0.8 at 1-2 years
+. *              (2,465), +1.3 at 2-4 years (1,144)
+. *        Junior: +0.65, +1.04, +1.58    Open: +0.74, +0.86, +0.99
+. *        3-6 months (median post chart 3): AA +0.08 (2,413 pairs), junior +0.16 (1,345),
+. *        open +0.08 (789)
+. 
+. keep if inrange(levnum, 3, 5) & hkey != ""
+(237,751 observations deleted)
+
+. egen long pair = group(rider_id hkey levnum)
+
+. sort pair day row
+
+. by pair: gen double months = (day - day[1]) / 30.44
+
+. by pair: gen st0 = st[1]
+
+. 
+. tempfile base
+
+. quietly save `base'
+
+. 
+. foreach w in "3 6" "6 12" "12 24" "24 48" {
+  2.     local lo : word 1 of `w'
+  3.     local hi : word 2 of `w'
+  4.     use `base', clear
+  5.     gen byte win = cond(months < 3, 0, cond(months >= `lo' & months < `hi', 1, .))
+  6.     drop if missing(win)
+  7.     collapse (mean) m = sc (count) n = sc, by(pair win st0)
+  8.     keep if n >= 2
+  9.     drop n
+ 10.     reshape wide m, i(pair st0) j(win)
+ 11.     keep if !missing(m0, m1)
+ 12.     gen double gain = m1 - m0
+ 13.     display as text _n "Months `lo'-`hi':"
+ 14.     tabstat gain, by(st0) stat(mean n) format(%5.2f)
+ 15. }
+(64,071 missing values generated)
+(64,071 observations deleted)
+(6,526 observations deleted)
+(note: j = 0 1)
+
+Data                               long   ->   wide
+-----------------------------------------------------------------------------
+Number of obs.                    27642   ->   23095
+Number of variables                   4   ->       4
+j variable (2 values)               win   ->   (dropped)
+xij variables:
+                                      m   ->   m0 m1
+-----------------------------------------------------------------------------
+(18,548 observations deleted)
+
+Months 3-6:
+
+Summary for variables: gain
+     by categories of: st0 
+
+   st0 |      mean         N
+-------+--------------------
+     A |      0.08   2413.00
+     J |      0.16   1345.00
+     O |      0.08    789.00
+-------+--------------------
+ Total |      0.10   4547.00
+----------------------------
+(58,071 missing values generated)
+(58,071 observations deleted)
+(6,145 observations deleted)
+(note: j = 0 1)
+
+Data                               long   ->   wide
+-----------------------------------------------------------------------------
+Number of obs.                    28247   ->   23592
+Number of variables                   4   ->       4
+j variable (2 values)               win   ->   (dropped)
+xij variables:
+                                      m   ->   m0 m1
+-----------------------------------------------------------------------------
+(18,937 observations deleted)
+
+Months 6-12:
+
+Summary for variables: gain
+     by categories of: st0 
+
+   st0 |      mean         N
+-------+--------------------
+     A |      0.53   2693.00
+     J |      0.65   1170.00
+     O |      0.74    792.00
+-------+--------------------
+ Total |      0.60   4655.00
+----------------------------
+(57,958 missing values generated)
+(57,958 observations deleted)
+(5,820 observations deleted)
+(note: j = 0 1)
+
+Data                               long   ->   wide
+-----------------------------------------------------------------------------
+Number of obs.                    27332   ->   23367
+Number of variables                   4   ->       4
+j variable (2 values)               win   ->   (dropped)
+xij variables:
+                                      m   ->   m0 m1
+-----------------------------------------------------------------------------
+(19,402 observations deleted)
+
+Months 12-24:
+
+Summary for variables: gain
+     by categories of: st0 
+
+   st0 |      mean         N
+-------+--------------------
+     A |      0.84   2465.00
+     J |      1.04    882.00
+     O |      0.86    618.00
+-------+--------------------
+ Total |      0.89   3965.00
+----------------------------
+(70,592 missing values generated)
+(70,592 observations deleted)
+(5,275 observations deleted)
+(note: j = 0 1)
+
+Data                               long   ->   wide
+-----------------------------------------------------------------------------
+Number of obs.                    24741   ->   23040
+Number of variables                   4   ->       4
+j variable (2 values)               win   ->   (dropped)
+xij variables:
+                                      m   ->   m0 m1
+-----------------------------------------------------------------------------
+(21,339 observations deleted)
+
+Months 24-48:
+
+Summary for variables: gain
+     by categories of: st0 
+
+   st0 |      mean         N
+-------+--------------------
+     A |      1.26   1144.00
+     J |      1.58    327.00
+     O |      0.99    230.00
+-------+--------------------
+ Total |      1.29   1701.00
+----------------------------
+
+. 
+. 
+. /******************************************************************************
+>   B  ARE AMATEUR SCORES REALLY LOWER THAN OPEN?
+> ******************************************************************************/
+. 
+. * Each rider's tests are grouped together (standard errors clustered by rider).
+. 
+. 
+. * ---- B.0  Sample -----------------------------------------------------------------
+. * Expect: 415,816 tests
+. 
+. use "$data/medalist_tests.dta", clear
+
+. keep if !missing(levnum, day) & inrange(sc, 30, 90) & !freestyle
+(56,861 observations deleted)
+
+. egen long rid = group(rider_id)
+
+. gen byte aa   = st == "A"
+
+. gen byte jr   = st == "J"
+
+. gen byte open = st == "O"
+
+. label variable aa "AA"
+
+. label variable jr "Jr/YR"
+
+. label variable open "Open"
+
+. count
+  415,816
+
+. 
+. 
+. * ---- B.1  One regression per level --------------------------------------------
+. * Score on AA and junior (open = 0), same year. Open is the reference group.
+. * Tables show p-values in parentheses.
+. * Expect (AA vs open, p):
+. *   Training -1.54 (<.001)   First -1.54 (<.001)   Second -1.25 (<.001)
+. *   Third    -1.40 (<.001)   Fourth -1.29 (<.001)  PSG    -1.76 (<.001)
+. *   Inter I  -1.22 (<.001)   Inter II -1.31 (<.001) Grand Prix -0.91 (.006)
+. * Expect (junior vs open):
+. *   Training -0.78  First -0.40  Second +0.04 (not significant)  Third +0.39
+. *   Fourth +0.81  PSG +1.00  Inter I +0.61  Inter II +0.79  Grand Prix +2.37
+. 
+. eststo clear
+
+. forvalues L = 1/9 {
+  2.     quietly eststo lev`L': reghdfe sc aa jr if levnum == `L', ///
+>         absorb(yr) vce(cluster rid)
+  3. }
+
+. esttab lev1 lev2 lev3 lev4 lev5, b(2) p(3) star(* .05 ** .01 *** .001) ///
+>     keep(aa jr) label mtitles("Training" "First" "Second" "Third" "Fourth")
+
+----------------------------------------------------------------------------------------------------
+                              (1)             (2)             (3)             (4)             (5)   
+                         Training           First          Second           Third          Fourth   
+----------------------------------------------------------------------------------------------------
+AA                          -1.54***        -1.54***        -1.25***        -1.40***        -1.29***
+                          (0.000)         (0.000)         (0.000)         (0.000)         (0.000)   
+
+Jr/YR                       -0.78***        -0.40**          0.04            0.39*           0.81***
+                          (0.000)         (0.007)         (0.798)         (0.013)         (0.000)   
+----------------------------------------------------------------------------------------------------
+Observations                76505           91733           66371           72180           39514   
+----------------------------------------------------------------------------------------------------
+p-values in parentheses
+* p<.05, ** p<.01, *** p<.001
+
+. esttab lev6 lev7 lev8 lev9, b(2) p(3) star(* .05 ** .01 *** .001)       ///
+>     keep(aa jr) label mtitles("PSG" "Inter I" "Inter II" "Grand Prix")
+
+------------------------------------------------------------------------------------
+                              (1)             (2)             (3)             (4)   
+                              PSG         Inter I        Inter II      Grand Prix   
+------------------------------------------------------------------------------------
+AA                          -1.76***        -1.22***        -1.31***        -0.91** 
+                          (0.000)         (0.000)         (0.000)         (0.006)   
+
+Jr/YR                        1.00***         0.61**          0.79*           2.37***
+                          (0.000)         (0.005)         (0.020)         (0.000)   
+------------------------------------------------------------------------------------
+Observations                36170           16640            5638           11062   
+------------------------------------------------------------------------------------
+p-values in parentheses
+* p<.05, ** p<.01, *** p<.001
+
+. 
+. 
+. * ---- B.2  All levels together ---------------------------------------------------
+. * Same comparison, also comparing within each level.
+. * Expect: AA -1.41 (p<.001); junior +0.10 (p=.42, not significant)
+. 
+. reghdfe sc aa jr, absorb(levnum yr) vce(cluster rid)
+(MWFE estimator converged in 5 iterations)
+
+HDFE Linear regression                            Number of obs   =    415,816
+Absorbing 2 HDFE groups                           F(   2,   5155) =     136.99
+Statistics robust to heteroskedasticity           Prob > F        =     0.0000
+                                                  R-squared       =     0.1397
+                                                  Adj R-squared   =     0.1396
+                                                  Within R-sq.    =     0.0246
+Number of clusters (rid)     =      5,156         Root MSE        =     4.5789
+
+                                (Std. Err. adjusted for 5,156 clusters in rid)
+------------------------------------------------------------------------------
+             |               Robust
+          sc |      Coef.   Std. Err.      t    P>|t|     [95% Conf. Interval]
+-------------+----------------------------------------------------------------
+          aa |  -1.408159   .1044127   -13.49   0.000    -1.612852   -1.203466
+          jr |   .1002049   .1252102     0.80   0.424    -.1452603      .34567
+       _cons |   63.86121   .1004351   635.85   0.000     63.66431     64.0581
+------------------------------------------------------------------------------
+
+Absorbed degrees of freedom:
+-----------------------------------------------------+
+ Absorbed FE | Categories  - Redundant  = Num. Coefs |
+-------------+---------------------------------------|
+      levnum |         9           0           9     |
+          yr |        36           1          35     |
+-----------------------------------------------------+
+
+. 
+. 
+. * ---- B.3  Same rider ------------------------------------------------------------
+. * Compares each rider with themselves (rider fixed effect), so only riders
+. * who rode as both AA and open (or junior) count. AA is the reference here.
+. * Expect: open -0.20 (the same rider did not score higher after switching
+. *         to open); junior -0.37
+. 
+. reghdfe sc open jr, absorb(levnum yr rid) vce(cluster rid)
+(MWFE estimator converged in 10 iterations)
+
+HDFE Linear regression                            Number of obs   =    415,816
+Absorbing 3 HDFE groups                           F(   2,   5155) =       9.66
+Statistics robust to heteroskedasticity           Prob > F        =     0.0001
+                                                  R-squared       =     0.3807
+                                                  Adj R-squared   =     0.3728
+                                                  Within R-sq.    =     0.0004
+Number of clusters (rid)     =      5,156         Root MSE        =     3.9095
+
+                                (Std. Err. adjusted for 5,156 clusters in rid)
+------------------------------------------------------------------------------
+             |               Robust
+          sc |      Coef.   Std. Err.      t    P>|t|     [95% Conf. Interval]
+-------------+----------------------------------------------------------------
+        open |  -.1954045   .0856148    -2.28   0.023    -.3632459   -.0275631
+          jr |  -.3722484   .0851414    -4.37   0.000    -.5391617   -.2053351
+       _cons |   63.36008   .0372509  1700.90   0.000     63.28705    63.43311
+------------------------------------------------------------------------------
+
+Absorbed degrees of freedom:
+-----------------------------------------------------+
+ Absorbed FE | Categories  - Redundant  = Num. Coefs |
+-------------+---------------------------------------|
+      levnum |         9           1           8     |
+          yr |        36           1          35     |
+         rid |      5156        5156           0    *|
+-----------------------------------------------------+
+* = FE nested within cluster; treated as redundant for DoF computation
+
+. 
+. 
+. /******************************************************************************
+>   C  MOVING UP AND GOING BACK
+> ******************************************************************************/
+. 
+. * A "step" is a rider's first test at a level (e.g. Third) after riding the
+. * level below (Second). "Before" = tests at the lower level before that day;
+. * "went back" = any test at the lower level after that day.
+. * Rider type is the one on the day they moved up (st2).
+. 
+. 
+. * ---- C.0  Sample and one row per rider per step up -------------------------------
+. * Standard tests (no freestyles), Training to Grand Prix, with a score.
+. 
+. use "$data/medalist_tests.dta", clear
+
+. keep if !missing(levnum, day, sc) & !freestyle
+(56,857 observations deleted)
+
+. * when did the rider first show each horse (any level)?
+. bysort rider_id hkey: egen double horse_first = min(day)
+
+. tempfile R
+
+. quietly save "`R'"
+
+. 
+. * first day at each level -> the step up from the level below
+. collapse (min) f = day (max) last_jr2 to_open2, by(rider_id levnum)
+
+. gen byte lo = levnum - 1
+
+. drop if lo < 1
+(3,931 observations deleted)
+
+. keep rider_id lo f last_jr2 to_open2
+
+. tempfile S
+
+. quietly save "`S'"
+
+. 
+. * tests at the lower level, with the day the rider moved up
+. use "`R'", clear
+
+. gen byte lo = levnum
+
+. merge m:1 rider_id lo using "`S'", keep(match) nogen
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                             0
+    matched                           370,598  
+    -----------------------------------------
+
+. gen byte before   = day < f
+
+. gen byte after    = day > f
+
+. gen byte b63      = before & sc >= 63
+
+. gen byte back_old = after & horse_first <= f
+
+. gen byte back_new = after & horse_first >  f
+
+. 
+. * median of the last two tests before moving up (= their average)
+. bysort rider_id lo before (day row): gen int from_end = _N - _n + 1
+
+. gen double last2 = sc if before & from_end <= 2
+(334,017 missing values generated)
+
+. 
+. collapse (sum) n_before = before n63 = b63 (max) back = after b_old = back_old ///
+>     b_new = back_new (mean) last2 (first) f last_jr2 to_open2, by(rider_id lo)
+
+. keep if n_before >= 1
+(4,327 observations deleted)
+
+. label values lo levnum
+
+. 
+. * rider type on the day they moved up
+. gen type = cond(!missing(last_jr2) & f <= last_jr2, "Junior",        ///
+>            cond(!missing(to_open2) & f >= to_open2, "Open", "AA"))
+
+. 
+. tempfile steps
+
+. quietly save "`steps'"
+
+. 
+. * Expect riders per step:
+. *   Training 2,356  First 3,946  Second 4,083  Third 3,277  Fourth 2,451
+. *   PSG 1,538  Inter I 569  Inter II 426   (labelled by the level they left)
+. tab lo
+
+         lo |      Freq.     Percent        Cum.
+------------+-----------------------------------
+   Training |      2,356       12.64       12.64
+      First |      3,946       21.16       33.80
+     Second |      4,083       21.90       55.70
+      Third |      3,277       17.57       73.27
+     Fourth |      2,451       13.14       86.42
+        PSG |      1,538        8.25       94.66
+    Inter I |        569        3.05       97.72
+   Inter II |        426        2.28      100.00
+------------+-----------------------------------
+      Total |     18,646      100.00
+
+. 
+. 
+. * ---- C.1  Scores before moving up -----------------------------------------------
+. * Median of the last two tests at the lower level; share of riders in each band;
+. * share who never scored 63% at that level before moving up.
+. * Expect (from Second up): typical median about 62.5%; about 1 in 4 at 65%+;
+. *   a bit under half at 63%+ (Second 44, Third 46, Fourth 46, PSG 44,
+. *   Inter I 67, Inter II 48); about 1 in 5 never scored 63% (Second 21,
+. *   Third 18, Fourth 20, PSG 20, Inter I 9, Inter II 28)
+. *   Bands (under 60 / 60-63 / 63-65 / 65+), e.g. Second 23 / 33 / 22 / 22
+. 
+. gen byte band1 = last2 < 60
+
+. gen byte band2 = last2 >= 60 & last2 < 63
+
+. gen byte band3 = last2 >= 63 & last2 < 65
+
+. gen byte band4 = last2 >= 65
+
+. gen byte at63  = last2 >= 63
+
+. gen byte zero63 = n63 == 0
+
+. tabstat last2, by(lo) stat(median) format(%5.1f)
+
+Summary for variables: last2
+     by categories of: lo 
+
+        lo |       p50
+-----------+----------
+  Training |      63.7
+     First |      64.0
+    Second |      62.5
+     Third |      62.7
+    Fourth |      62.7
+       PSG |      62.5
+   Inter I |      64.3
+  Inter II |      62.7
+-----------+----------
+     Total |      63.1
+----------------------
+
+. tabstat band1 band2 band3 band4 at63 zero63, by(lo) stat(mean) format(%4.2f)
+
+Summary statistics: mean
+  by categories of: lo 
+
+        lo |     band1     band2     band3     band4      at63    zero63
+-----------+------------------------------------------------------------
+  Training |      0.21      0.21      0.19      0.38      0.57      0.16
+     First |      0.15      0.24      0.22      0.39      0.61      0.10
+    Second |      0.23      0.33      0.22      0.22      0.44      0.21
+     Third |      0.19      0.35      0.22      0.25      0.46      0.18
+    Fourth |      0.20      0.34      0.22      0.24      0.46      0.20
+       PSG |      0.22      0.34      0.20      0.24      0.44      0.20
+   Inter I |      0.11      0.22      0.25      0.43      0.67      0.09
+  Inter II |      0.22      0.30      0.18      0.30      0.48      0.28
+-----------+------------------------------------------------------------
+     Total |      0.19      0.30      0.21      0.29      0.51      0.17
+------------------------------------------------------------------------
+
+. 
+. 
+. * ---- C.2  Going back, and on which horse ---------------------------------------
+. * Expect went back: Training 73%, First 68%, Second 53%, Third 58%,
+. *   Fourth 52%, PSG 62%, Inter I 47%, Inter II 52%
+. * Among riders who went back (horse they already had / different / some of each):
+. *   Training 24/37/39  First 31/36/33  Second 42/33/26  Third 40/29/30
+. *   Fourth 46/26/28  PSG 48/18/34  Inter I 49/24/27  Inter II 69/12/19
+. 
+. tabstat back, by(lo) stat(mean) format(%4.2f)
+
+Summary for variables: back
+     by categories of: lo 
+
+        lo |      mean
+-----------+----------
+  Training |      0.73
+     First |      0.68
+    Second |      0.53
+     Third |      0.58
+    Fourth |      0.52
+       PSG |      0.62
+   Inter I |      0.47
+  Inter II |      0.52
+-----------+----------
+     Total |      0.60
+----------------------
+
+. gen byte same_horse = b_old & !b_new if back
+(7,470 missing values generated)
+
+. gen byte diff_horse = !b_old & b_new if back
+(7,470 missing values generated)
+
+. gen byte some_each  = b_old & b_new  if back
+(7,470 missing values generated)
+
+. tabstat same_horse diff_horse some_each, by(lo) stat(mean) format(%4.2f)
+
+Summary statistics: mean
+  by categories of: lo 
+
+        lo |  same_h~e  diff_h~e  some_e~h
+-----------+------------------------------
+  Training |      0.24      0.37      0.39
+     First |      0.31      0.36      0.33
+    Second |      0.42      0.33      0.26
+     Third |      0.40      0.29      0.30
+    Fourth |      0.46      0.26      0.28
+       PSG |      0.48      0.18      0.34
+   Inter I |      0.49      0.24      0.27
+  Inter II |      0.69      0.12      0.19
+-----------+------------------------------
+     Total |      0.38      0.31      0.31
+------------------------------------------
+
+. 
+. 
+. * ---- C.3  The 63% scores (MER) before moving up, later, or never ---------------
+. * At the level they left (Second and up): did they have the MER in the
+. * 8 years before moving up? If not, did they earn it there afterwards?
+. * MER = two 63%+ scores on the counted tests with one from a panel,
+. *       or 63%+ from three different judges.
+. * Expect (had it / got it later / never), share of all riders who moved up:
+. *   Second 22/16/62  Third 31/19/50  Fourth 20/19/61  PSG 42/17/41
+. *   Inter I 66/9/25  Inter II 32/16/52
+. 
+. use "$data/medalist_tests.dta", clear
+
+. keep if mer_ok & sc >= 63 & !missing(day, merlev) & inrange(merlev, 3, 8)
+(385,699 observations deleted)
+
+. gen byte lo = merlev
+
+. gen jname = ustrtrim(subinstr(judge_names, ",", "", .)) if n_judges == 1
+(20,838 missing values generated)
+
+. keep rider_id lo day n_judges jname
+
+. tempfile Q
+
+. quietly save "`Q'"
+
+. 
+. use "`steps'", clear
+
+. keep if lo >= 3
+(6,302 observations deleted)
+
+. keep rider_id lo f
+
+. joinby rider_id lo using "`Q'", unmatched(master)
+
+. 
+. * "had": 63%+ tests in the 8 years before moving up;  "later": after
+. gen byte in_had   = day < f & day >= f - 2922
+
+. gen byte in_later = day > f & !missing(day)
+
+. foreach w in had later {
+  2.     bysort rider_id lo: egen n_`w'   = total(in_`w')
+  3.     bysort rider_id lo: egen pan_`w' = max(in_`w' & n_judges >= 2)
+  4.     gen key = jname if in_`w' & n_judges == 1
+  5.     bysort rider_id lo key: gen byte first = _n == 1 & key != ""
+  6.     bysort rider_id lo: egen nj_`w' = total(first)
+  7.     drop key first
+  8.     gen byte q_`w' = (n_`w' >= 2 & pan_`w') | nj_`w' >= 3
+  9. }
+(49,789 missing values generated)
+(44,586 missing values generated)
+
+. bysort rider_id lo: keep if _n == 1
+(60,413 observations deleted)
+
+. gen byte had   = q_had
+
+. gen byte later = !q_had & q_later
+
+. gen byte never = !q_had & !q_later
+
+. keep rider_id lo had later never
+
+. merge 1:1 rider_id lo using "`steps'", nogen
+(label levnum already defined)
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                         6,302
+        from master                         0  
+        from using                      6,302  
+
+    matched                            12,344  
+    -----------------------------------------
+
+. tabstat had later never if lo >= 3, by(lo) stat(mean n) format(%4.2f)
+
+Summary statistics: mean, N
+  by categories of: lo 
+
+        lo |       had     later     never
+-----------+------------------------------
+    Second |      0.22      0.17      0.62
+           |   4083.00   4083.00   4083.00
+-----------+------------------------------
+     Third |      0.31      0.19      0.49
+           |   3277.00   3277.00   3277.00
+-----------+------------------------------
+    Fourth |      0.20      0.19      0.61
+           |   2451.00   2451.00   2451.00
+-----------+------------------------------
+       PSG |      0.42      0.17      0.41
+           |   1538.00   1538.00   1538.00
+-----------+------------------------------
+   Inter I |      0.66      0.09      0.25
+           |    569.00    569.00    569.00
+-----------+------------------------------
+  Inter II |      0.32      0.16      0.52
+           |    426.00    426.00    426.00
+-----------+------------------------------
+     Total |      0.29      0.17      0.54
+           |  12344.00  12344.00  12344.00
+------------------------------------------
+
+. quietly save "`steps'", replace
+
+. 
+. 
+. * ---- C.4  AA vs. open vs. junior -----------------------------------------------
+. * Expect went back (AA / open / junior):
+. *   Training 67/64/83  First 63/62/81  Second 49/47/71  Third 54/49/78
+. *   Fourth 48/44/72  PSG 58/52/82  Inter I 44/41/64  Inter II 50/42/79
+. * Expect never got the 63% scores (AA / open / junior):
+. *   Second 66/71/43  Third 55/62/22  Fourth 66/76/29  PSG 44/48/23
+. *   Inter I 26/28/17  Inter II 56/56/36
+. 
+. foreach t in AA Open Junior {
+  2.     display as text _n "`t'"
+  3.     tabstat back if type == "`t'", by(lo) stat(mean n) format(%4.2f)
+  4.     tabstat never if type == "`t'" & lo >= 3, by(lo) stat(mean) format(%4.2f)
+  5. }
+
+AA
+
+Summary for variables: back
+     by categories of: lo 
+
+        lo |      mean         N
+-----------+--------------------
+  Training |      0.67   1366.00
+     First |      0.63   2495.00
+    Second |      0.49   2593.00
+     Third |      0.54   1942.00
+    Fourth |      0.48   1360.00
+       PSG |      0.58    728.00
+   Inter I |      0.44    247.00
+  Inter II |      0.50    181.00
+-----------+--------------------
+     Total |      0.56  10912.00
+--------------------------------
+
+Summary for variables: never
+     by categories of: lo 
+
+        lo |      mean
+-----------+----------
+    Second |      0.66
+     Third |      0.55
+    Fourth |      0.66
+       PSG |      0.44
+   Inter I |      0.26
+  Inter II |      0.56
+-----------+----------
+     Total |      0.59
+----------------------
+
+Open
+
+Summary for variables: back
+     by categories of: lo 
+
+        lo |      mean         N
+-----------+--------------------
+  Training |      0.64    132.00
+     First |      0.62    426.00
+    Second |      0.47    634.00
+     Third |      0.49    650.00
+    Fourth |      0.44    589.00
+       PSG |      0.52    484.00
+   Inter I |      0.41    195.00
+  Inter II |      0.42    164.00
+-----------+--------------------
+     Total |      0.50   3274.00
+--------------------------------
+
+Summary for variables: never
+     by categories of: lo 
+
+        lo |      mean
+-----------+----------
+    Second |      0.71
+     Third |      0.62
+    Fourth |      0.76
+       PSG |      0.48
+   Inter I |      0.28
+  Inter II |      0.56
+-----------+----------
+     Total |      0.62
+----------------------
+
+Junior
+
+Summary for variables: back
+     by categories of: lo 
+
+        lo |      mean         N
+-----------+--------------------
+  Training |      0.83    858.00
+     First |      0.81   1025.00
+    Second |      0.71    856.00
+     Third |      0.78    685.00
+    Fourth |      0.72    502.00
+       PSG |      0.82    326.00
+   Inter I |      0.64    127.00
+  Inter II |      0.79     81.00
+-----------+--------------------
+     Total |      0.77   4460.00
+--------------------------------
+
+Summary for variables: never
+     by categories of: lo 
+
+        lo |      mean
+-----------+----------
+    Second |      0.43
+     Third |      0.22
+    Fourth |      0.29
+       PSG |      0.23
+   Inter I |      0.17
+  Inter II |      0.36
+-----------+----------
+     Total |      0.31
+----------------------
+
+. 
+. 
+. * ---- C.5  Skipping levels ---------------------------------------------------------
+. * Skipped = first test at the level above came before any test at this level.
+. * Only riders whose records show them riding below the skipped level first.
+. * Expect skipped (came back and rode it later):
+. *   First 2% (96%)  Second 9% (87%)  Third 3% (80%)  Fourth 6% (88%)
+. *   PSG 2% (79%)  Inter I 10% (55%)  Inter II 46% (27%)
+. * Expect skipped, AA / open / junior:
+. *   First 2/2/3  Second 7/7/14  Third 3/2/6  Fourth 5/6/10
+. *   PSG 2/0/4  Inter I 11/9/11  Inter II 40/51/49
+. 
+. use "$data/medalist_tests.dta", clear
+
+. keep if !missing(levnum, day) & !freestyle
+(56,659 observations deleted)
+
+. preserve
+
+.     collapse (max) ljr = last_jr2 top = to_open2, by(rider_id)
+
+.     tempfile rtype
+
+.     quietly save "`rtype'"
+
+. restore
+
+. collapse (min) first = day, by(rider_id levnum)
+
+. reshape wide first, i(rider_id) j(levnum)
+(note: j = 1 2 3 4 5 6 7 8 9)
+
+Data                               long   ->   wide
+-----------------------------------------------------------------------------
+Number of obs.                    28581   ->    5156
+Number of variables                   3   ->      10
+j variable (9 values)            levnum   ->   (dropped)
+xij variables:
+                                  first   ->   first1 first2 ... first9
+-----------------------------------------------------------------------------
+
+. merge 1:1 rider_id using "`rtype'", nogen
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                             0
+    matched                             5,156  
+    -----------------------------------------
+
+. 
+. forvalues L = 2/8 {
+  2.     preserve
+  3.         local up = `L' + 1
+  4.         local dn = `L' - 1
+  5.         gen double f = first`up'
+  6.         egen double below = rowmin(first1-first`dn')
+  7.         keep if !missing(f) & below < f
+  8.         gen byte skipped = missing(first`L') | first`L' > f
+  9.         gen byte rode_later = skipped & !missing(first`L') if skipped
+ 10.         gen type = cond(!missing(ljr) & f <= ljr, "Junior",                  ///
+>                    cond(!missing(top) & f >= top, "Open", "AA"))
+ 11.         display as text _n "Skipped `: label levnum `L''"
+ 12.         tabstat skipped rode_later, stat(mean n) format(%4.2f)
+ 13.         tabstat skipped, by(type) stat(mean n) format(%4.2f)
+ 14.     restore
+ 15. }
+(137 missing values generated)
+(1,221 missing values generated)
+(2,075 observations deleted)
+(3,006 missing values generated)
+
+Skipped 2
+
+   stats |   skipped  rode_l~r
+---------+--------------------
+    mean |      0.02      0.96
+       N |   3081.00     75.00
+------------------------------
+
+Summary for variables: skipped
+     by categories of: type 
+
+  type |      mean         N
+-------+--------------------
+    AA |      0.02   1854.00
+Junior |      0.03    895.00
+  Open |      0.02    332.00
+-------+--------------------
+ Total |      0.02   3081.00
+----------------------------
+(62 missing values generated)
+(74 missing values generated)
+(503 observations deleted)
+(4,243 missing values generated)
+
+Skipped 3
+
+   stats |   skipped  rode_l~r
+---------+--------------------
+    mean |      0.09      0.87
+       N |   4653.00    410.00
+------------------------------
+
+Summary for variables: skipped
+     by categories of: type 
+
+  type |      mean         N
+-------+--------------------
+    AA |      0.07   2898.00
+Junior |      0.14   1049.00
+  Open |      0.07    706.00
+-------+--------------------
+ Total |      0.09   4653.00
+----------------------------
+(1,548 missing values generated)
+(58 missing values generated)
+(1,742 observations deleted)
+(3,295 missing values generated)
+
+Skipped 4
+
+   stats |   skipped  rode_l~r
+---------+--------------------
+    mean |      0.03      0.80
+       N |   3414.00    119.00
+------------------------------
+
+Summary for variables: skipped
+     by categories of: type 
+
+  type |      mean         N
+-------+--------------------
+    AA |      0.03   1994.00
+Junior |      0.06    751.00
+  Open |      0.02    669.00
+-------+--------------------
+ Total |      0.03   3414.00
+----------------------------
+(2,382 missing values generated)
+(25 missing values generated)
+(2,475 observations deleted)
+(2,513 missing values generated)
+
+Skipped 5
+
+   stats |   skipped  rode_l~r
+---------+--------------------
+    mean |      0.06      0.88
+       N |   2681.00    168.00
+------------------------------
+
+Summary for variables: skipped
+     by categories of: type 
+
+  type |      mean         N
+-------+--------------------
+    AA |      0.05   1444.00
+Junior |      0.10    592.00
+  Open |      0.06    645.00
+-------+--------------------
+ Total |      0.06   2681.00
+----------------------------
+(3,546 missing values generated)
+(4 missing values generated)
+(3,572 observations deleted)
+(1,556 missing values generated)
+
+Skipped 6
+
+   stats |   skipped  rode_l~r
+---------+--------------------
+    mean |      0.02      0.79
+       N |   1584.00     28.00
+------------------------------
+
+Summary for variables: skipped
+     by categories of: type 
+
+  type |      mean         N
+-------+--------------------
+    AA |      0.02    743.00
+Junior |      0.04    349.00
+  Open |      0.00    492.00
+-------+--------------------
+ Total |      0.02   1584.00
+----------------------------
+(4,513 missing values generated)
+(4,518 observations deleted)
+(572 missing values generated)
+
+Skipped 7
+
+   stats |   skipped  rode_l~r
+---------+--------------------
+    mean |      0.10      0.55
+       N |    638.00     66.00
+------------------------------
+
+Summary for variables: skipped
+     by categories of: type 
+
+  type |      mean         N
+-------+--------------------
+    AA |      0.11    279.00
+Junior |      0.11    144.00
+  Open |      0.09    215.00
+-------+--------------------
+ Total |      0.10    638.00
+----------------------------
+(4,313 missing values generated)
+(4,319 observations deleted)
+(450 missing values generated)
+
+Skipped 8
+
+   stats |   skipped  rode_l~r
+---------+--------------------
+    mean |      0.46      0.27
+       N |    837.00    387.00
+------------------------------
+
+Summary for variables: skipped
+     by categories of: type 
+
+  type |      mean         N
+-------+--------------------
+    AA |      0.40    310.00
+Junior |      0.49    174.00
+  Open |      0.51    353.00
+-------+--------------------
+ Total |      0.46    837.00
+----------------------------
+
+. 
+. 
+. /******************************************************************************
+>   D  BREED
+> ******************************************************************************/
+. 
+. * Breed is matched to each horse by name; horses whose name is shared by
+. * horses of different breeds are left unmatched (breed_match).
+. 
+. 
+. * ---- D.0  Sample --------------------------------------------------------------------
+. * Expect: about 2/3 of tests matched to one breed;
+. *         264,891 tests from 4,621 riders
+. 
+. use "$data/medalist_tests.dta", clear
+
+. keep if !missing(levnum, day) & inrange(sc, 30, 90) & !freestyle
+(56,861 observations deleted)
+
+. tab breed_match
+
+                  breed_match |      Freq.     Percent        Cum.
+------------------------------+-----------------------------------
+           no breed on record |     72,054       17.33       17.33
+                    one breed |    264,891       63.70       81.03
+name shared, different breeds |     78,871       18.97      100.00
+------------------------------+-----------------------------------
+                        Total |    415,816      100.00
+
+. 
+. keep if breed_match == 1
+(150,925 observations deleted)
+
+. egen long rid = group(rider_id)
+
+. gen byte g = .
+(264,891 missing values generated)
+
+. local k = 0
+
+. foreach b in "Warmblood" "Friesian" "Iberian" "Ponies & cobs" "Other" ///
+>              "Arabian" "American breeds" "Thoroughbred" {
+  2.     local ++k
+  3.     replace g = `k' if bgrp == "`b'"
+  4.     label define g `k' "`b'", add
+  5. }
+(161,993 real changes made)
+(11,789 real changes made)
+(25,107 real changes made)
+(12,653 real changes made)
+(14,185 real changes made)
+(16,223 real changes made)
+(13,143 real changes made)
+(9,798 real changes made)
+
+. label values g g
+
+. count
+  264,891
+
+. quietly tab rid
+
+. display as result "Riders: " r(r)
+Riders: 4621
+
+. tab g
+
+              g |      Freq.     Percent        Cum.
+----------------+-----------------------------------
+      Warmblood |    161,993       61.15       61.15
+       Friesian |     11,789        4.45       65.61
+        Iberian |     25,107        9.48       75.08
+  Ponies & cobs |     12,653        4.78       79.86
+          Other |     14,185        5.36       85.22
+        Arabian |     16,223        6.12       91.34
+American breeds |     13,143        4.96       96.30
+   Thoroughbred |      9,798        3.70      100.00
+----------------+-----------------------------------
+          Total |    264,891      100.00
+
+. 
+. 
+. * ---- D.1  How often each breed reaches 63% ----------------------------------------
+. * All Second-Fourth Level tests.
+. * Expect: warmblood 52%, Friesian 49%, ponies 46%, Iberian 44%, other 42%,
+. *         Arabian 33%, American breeds 31%, Thoroughbred 29%
+. 
+. gen byte at63 = sc >= 63
+
+. gen byte at60 = sc >= 60
+
+. tabstat at63 at60 if inrange(levnum, 3, 5), by(g) stat(mean) format(%4.2f)
+
+Summary statistics: mean
+  by categories of: g 
+
+              g |      at63      at60
+----------------+--------------------
+      Warmblood |      0.52      0.77
+       Friesian |      0.49      0.75
+        Iberian |      0.44      0.73
+  Ponies & cobs |      0.46      0.75
+          Other |      0.42      0.71
+        Arabian |      0.33      0.64
+American breeds |      0.31      0.62
+   Thoroughbred |      0.29      0.59
+----------------+--------------------
+          Total |      0.47      0.74
+-------------------------------------
+
+. tabstat sc if inrange(levnum, 3, 5), by(g) stat(median) format(%5.1f)
+
+Summary for variables: sc
+     by categories of: g 
+
+              g |       p50
+----------------+----------
+      Warmblood |      63.2
+       Friesian |      62.9
+        Iberian |      62.4
+  Ponies & cobs |      62.6
+          Other |      62.1
+        Arabian |      61.4
+American breeds |      61.1
+   Thoroughbred |      60.9
+----------------+----------
+          Total |      62.7
+---------------------------
+
+. 
+. 
+. * ---- D.2  Median score by breed and level --------------------------------------------
+. * Expect (warmblood): Training 66.8, First 65.6, Second 63.6, Third 63.0,
+. *   Fourth 63.0, PSG 62.8, Inter I 64.0, Inter II 63.1, Grand Prix 61.9
+. * Expect (Thoroughbred): 64.3, 63.5, 61.6, 60.4, 60.3, 58.8, 62.4, 60.9, 59.9
+. 
+. forvalues b = 1/8 {
+  2.     display as text _n "`: label g `b''"
+  3.     tabstat sc if g == `b', by(levnum) stat(median n) format(%5.1f) nototal
+  4. }
+
+Warmblood
+
+Summary for variables: sc
+     by categories of: levnum 
+
+    levnum |       p50         N
+-----------+--------------------
+  Training |      66.8   23399.0
+     First |      65.6   31199.0
+    Second |      63.6   24271.0
+     Third |      63.0   30308.0
+    Fourth |      63.0   18007.0
+       PSG |      62.8   17829.0
+   Inter I |      64.0    8657.0
+  Inter II |      63.1    3006.0
+Grand Prix |      61.9    5317.0
+--------------------------------
+
+Friesian
+
+Summary for variables: sc
+     by categories of: levnum 
+
+    levnum |       p50         N
+-----------+--------------------
+  Training |      65.5    2449.0
+     First |      65.1    2861.0
+    Second |      63.9    2197.0
+     Third |      62.1    2057.0
+    Fourth |      62.6     872.0
+       PSG |      61.6     685.0
+   Inter I |      63.5     345.0
+  Inter II |      62.9     101.0
+Grand Prix |      60.4     222.0
+--------------------------------
+
+Iberian
+
+Summary for variables: sc
+     by categories of: levnum 
+
+    levnum |       p50         N
+-----------+--------------------
+  Training |      65.3    2773.0
+     First |      64.4    3925.0
+    Second |      62.9    3597.0
+     Third |      62.3    5696.0
+    Fourth |      62.1    3091.0
+       PSG |      61.6    2757.0
+   Inter I |      62.6    1362.0
+  Inter II |      62.5     465.0
+Grand Prix |      61.3    1441.0
+--------------------------------
+
+Ponies & cobs
+
+Summary for variables: sc
+     by categories of: levnum 
+
+    levnum |       p50         N
+-----------+--------------------
+  Training |      65.2    3333.0
+     First |      65.0    3215.0
+    Second |      63.0    2187.0
+     Third |      62.3    1930.0
+    Fourth |      61.9     846.0
+       PSG |      61.6     742.0
+   Inter I |      62.2     282.0
+  Inter II |      61.2      46.0
+Grand Prix |      61.4      72.0
+--------------------------------
+
+Other
+
+Summary for variables: sc
+     by categories of: levnum 
+
+    levnum |       p50         N
+-----------+--------------------
+  Training |      65.3    2998.0
+     First |      64.3    3303.0
+    Second |      62.4    2527.0
+     Third |      61.9    2345.0
+    Fourth |      62.0    1200.0
+       PSG |      61.3     962.0
+   Inter I |      62.5     374.0
+  Inter II |      63.3     134.0
+Grand Prix |      61.8     342.0
+--------------------------------
+
+Arabian
+
+Summary for variables: sc
+     by categories of: levnum 
+
+    levnum |       p50         N
+-----------+--------------------
+  Training |      64.6    3828.0
+     First |      63.9    4087.0
+    Second |      61.7    3060.0
+     Third |      61.1    2554.0
+    Fourth |      61.2    1203.0
+       PSG |      60.1     921.0
+   Inter I |      61.4     332.0
+  Inter II |      60.3      65.0
+Grand Prix |      58.5     173.0
+--------------------------------
+
+American breeds
+
+Summary for variables: sc
+     by categories of: levnum 
+
+    levnum |       p50         N
+-----------+--------------------
+  Training |      64.4    3649.0
+     First |      63.3    3869.0
+    Second |      61.5    2552.0
+     Third |      60.7    1693.0
+    Fourth |      60.8     626.0
+       PSG |      59.5     511.0
+   Inter I |      61.0     179.0
+  Inter II |      61.5      17.0
+Grand Prix |      58.6      47.0
+--------------------------------
+
+Thoroughbred
+
+Summary for variables: sc
+     by categories of: levnum 
+
+    levnum |       p50         N
+-----------+--------------------
+  Training |      64.3    2040.0
+     First |      63.5    2601.0
+    Second |      61.6    1873.0
+     Third |      60.4    1724.0
+    Fourth |      60.3     752.0
+       PSG |      58.8     537.0
+   Inter I |      62.4     142.0
+  Inter II |      60.9      45.0
+Grand Prix |      59.9      84.0
+--------------------------------
+
+. 
+. 
+. * ---- D.3  Is it the horse or the rider? ----------------------------------------------
+. * Points vs. warmbloods at the same level, in the same year.
+. * (1) all riders; (2) the same rider on different breeds (rider fixed effect).
+. * Expect (1) / (2):
+. *   Thoroughbred -2.51 / -1.97      American breeds -2.29 / -1.72
+. *   Arabian      -2.10 / -1.61      Other           -1.43 / -0.96
+. *   Iberian      -1.26 / -0.87      Ponies & cobs   -1.18 / -1.36
+. *   Friesian     -0.83 / -0.31 (p about .05)
+. 
+. reghdfe sc ib1.g, absorb(levnum yr) vce(cluster rid)
+(MWFE estimator converged in 5 iterations)
+
+HDFE Linear regression                            Number of obs   =    264,891
+Absorbing 2 HDFE groups                           F(   7,   4620) =      76.50
+Statistics robust to heteroskedasticity           Prob > F        =     0.0000
+                                                  R-squared       =     0.1420
+                                                  Adj R-squared   =     0.1418
+                                                  Within R-sq.    =     0.0343
+Number of clusters (rid)     =      4,621         Root MSE        =     4.4641
+
+                                    (Std. Err. adjusted for 4,621 clusters in rid)
+----------------------------------------------------------------------------------
+                 |               Robust
+              sc |      Coef.   Std. Err.      t    P>|t|     [95% Conf. Interval]
+-----------------+----------------------------------------------------------------
+               g |
+       Friesian  |   -.832537   .1785394    -4.66   0.000     -1.18256   -.4825144
+        Iberian  |  -1.255346   .1226526   -10.23   0.000    -1.495804   -1.014888
+  Ponies & cobs  |   -1.18397    .190746    -6.21   0.000    -1.557923   -.8100163
+          Other  |  -1.427116   .1535033    -9.30   0.000    -1.728056   -1.126176
+        Arabian  |  -2.097472   .1762374   -11.90   0.000    -2.442981   -1.751962
+American breeds  |  -2.292689   .1580375   -14.51   0.000    -2.602518    -1.98286
+   Thoroughbred  |  -2.513509   .1555029   -16.16   0.000    -2.818369   -2.208649
+                 |
+           _cons |   64.10485   .0715197   896.32   0.000     63.96463    64.24506
+----------------------------------------------------------------------------------
+
+Absorbed degrees of freedom:
+-----------------------------------------------------+
+ Absorbed FE | Categories  - Redundant  = Num. Coefs |
+-------------+---------------------------------------|
+      levnum |         9           0           9     |
+          yr |        36           1          35     |
+-----------------------------------------------------+
+
+. reghdfe sc ib1.g, absorb(levnum yr rid) vce(cluster rid)
+(dropped 26 singleton observations)
+(MWFE estimator converged in 11 iterations)
+
+HDFE Linear regression                            Number of obs   =    264,865
+Absorbing 3 HDFE groups                           F(   7,   4594) =      52.61
+Statistics robust to heteroskedasticity           Prob > F        =     0.0000
+                                                  R-squared       =     0.4131
+                                                  Adj R-squared   =     0.4026
+                                                  Within R-sq.    =     0.0116
+Number of clusters (rid)     =      4,595         Root MSE        =     3.7246
+
+                                    (Std. Err. adjusted for 4,595 clusters in rid)
+----------------------------------------------------------------------------------
+                 |               Robust
+              sc |      Coef.   Std. Err.      t    P>|t|     [95% Conf. Interval]
+-----------------+----------------------------------------------------------------
+               g |
+       Friesian  |  -.3071546   .1561294    -1.97   0.049    -.6132434   -.0010659
+        Iberian  |  -.8719427    .102549    -8.50   0.000    -1.072988   -.6708974
+  Ponies & cobs  |  -1.359831   .1618396    -8.40   0.000    -1.677114   -1.042548
+          Other  |  -.9592748   .1391958    -6.89   0.000    -1.232165   -.6863842
+        Arabian  |   -1.60746   .2079795    -7.73   0.000    -2.015199    -1.19972
+American breeds  |   -1.71824   .1509755   -11.38   0.000    -2.014225   -1.422256
+   Thoroughbred  |  -1.968615   .1754559   -11.22   0.000    -2.312593   -1.624637
+                 |
+           _cons |   63.94997   .0274215  2332.11   0.000     63.89621    64.00373
+----------------------------------------------------------------------------------
+
+Absorbed degrees of freedom:
+-----------------------------------------------------+
+ Absorbed FE | Categories  - Redundant  = Num. Coefs |
+-------------+---------------------------------------|
+      levnum |         9           1           8     |
+          yr |        36           1          35     |
+         rid |      4595        4595           0    *|
+-----------------------------------------------------+
+* = FE nested within cluster; treated as redundant for DoF computation
+
+. 
+. 
+. * ---- D.4  Do amateurs ride different breeds? -----------------------------------------
+. * Breed mix of each group's tests, and the AA vs. open gap before and after
+. * also comparing horses of the same breed group.
+. * Expect: about 62% warmbloods for AA and open, 60% for juniors;
+. *         AA gap -1.47 -> -1.45 points
+. 
+. tab g st, col nofreq
+
+                |                st
+              g |         A          J          O |     Total
+----------------+---------------------------------+----------
+      Warmblood |     61.67      59.93      61.82 |     61.15 
+       Friesian |      3.87       4.50       5.70 |      4.45 
+        Iberian |      8.98       8.82      11.59 |      9.48 
+  Ponies & cobs |      4.03       5.78       4.97 |      4.78 
+          Other |      4.92       5.68       5.86 |      5.36 
+        Arabian |      7.24       6.91       2.42 |      6.12 
+American breeds |      5.29       4.85       4.38 |      4.96 
+   Thoroughbred |      4.00       3.53       3.26 |      3.70 
+----------------+---------------------------------+----------
+          Total |    100.00     100.00     100.00 |    100.00 
+
+. gen byte aa = st == "A"
+
+. gen byte jr = st == "J"
+
+. reghdfe sc aa jr, absorb(levnum yr) vce(cluster rid)
+(MWFE estimator converged in 5 iterations)
+
+HDFE Linear regression                            Number of obs   =    264,891
+Absorbing 2 HDFE groups                           F(   2,   4620) =     116.63
+Statistics robust to heteroskedasticity           Prob > F        =     0.0000
+                                                  R-squared       =     0.1347
+                                                  Adj R-squared   =     0.1346
+                                                  Within R-sq.    =     0.0262
+Number of clusters (rid)     =      4,621         Root MSE        =     4.4829
+
+                                (Std. Err. adjusted for 4,621 clusters in rid)
+------------------------------------------------------------------------------
+             |               Robust
+          sc |      Coef.   Std. Err.      t    P>|t|     [95% Conf. Interval]
+-------------+----------------------------------------------------------------
+          aa |  -1.469372   .1156543   -12.70   0.000     -1.69611   -1.242635
+          jr |   .0213802   .1316931     0.16   0.871    -.2368011    .2795616
+       _cons |   64.17571   .1069099   600.28   0.000     63.96612    64.38531
+------------------------------------------------------------------------------
+
+Absorbed degrees of freedom:
+-----------------------------------------------------+
+ Absorbed FE | Categories  - Redundant  = Num. Coefs |
+-------------+---------------------------------------|
+      levnum |         9           0           9     |
+          yr |        36           1          35     |
+-----------------------------------------------------+
+
+. reghdfe sc aa jr, absorb(levnum yr g) vce(cluster rid)
+(MWFE estimator converged in 5 iterations)
+
+HDFE Linear regression                            Number of obs   =    264,891
+Absorbing 3 HDFE groups                           F(   2,   4620) =     129.06
+Statistics robust to heteroskedasticity           Prob > F        =     0.0000
+                                                  R-squared       =     0.1647
+                                                  Adj R-squared   =     0.1646
+                                                  Within R-sq.    =     0.0265
+Number of clusters (rid)     =      4,621         Root MSE        =     4.4046
+
+                                (Std. Err. adjusted for 4,621 clusters in rid)
+------------------------------------------------------------------------------
+             |               Robust
+          sc |      Coef.   Std. Err.      t    P>|t|     [95% Conf. Interval]
+-------------+----------------------------------------------------------------
+          aa |   -1.44973   .1073318   -13.51   0.000    -1.660152   -1.239309
+          jr |   .0317853    .124113     0.26   0.798    -.2115354     .275106
+       _cons |   64.16308   .0987923   649.47   0.000      63.9694    64.35676
+------------------------------------------------------------------------------
+
+Absorbed degrees of freedom:
+-----------------------------------------------------+
+ Absorbed FE | Categories  - Redundant  = Num. Coefs |
+-------------+---------------------------------------|
+      levnum |         9           0           9     |
+          yr |        36           1          35     |
+           g |         8           1           7    ?|
+-----------------------------------------------------+
+? = number of redundant parameters may be higher
+
+. 
+. 
+. * ---- D.5  The amateur gap by breed ---------------------------------------------------
+. * AA vs. open on each breed, same level and year (juniors left out).
+. * Expect: warmblood -1.75***, Friesian -1.81***, other -1.63***,
+. *   ponies -1.48***, Iberian -1.29***, American breeds -0.45 (p=.21),
+. *   Thoroughbred -0.40 (p=.25), Arabian -0.07 (p=.85)
+. * Expect (warmblood vs. all other breeds): gap smaller off warmbloods by
+. *   +0.51 points (p=.004)
+. 
+. preserve
+
+.     keep if st != "J"
+(82,862 observations deleted)
+
+.     * AA / open tests on each breed (chart column). Expect warmblood 78,016 / 34,320,
+.     *   Friesian 4,891 / 3,166, Iberian 11,358 / 6,437, ponies 5,101 / 2,759,
+.     *   other 6,225 / 3,256, Arabian 9,157 / 1,344, American 6,697 / 2,430,
+.     *   Thoroughbred 5,064 / 1,808
+.     tab g aa
+
+                |          aa
+              g |         0          1 |     Total
+----------------+----------------------+----------
+      Warmblood |    34,320     78,016 |   112,336 
+       Friesian |     3,166      4,891 |     8,057 
+        Iberian |     6,437     11,358 |    17,795 
+  Ponies & cobs |     2,759      5,101 |     7,860 
+          Other |     3,256      6,225 |     9,481 
+        Arabian |     1,344      9,157 |    10,501 
+American breeds |     2,430      6,697 |     9,127 
+   Thoroughbred |     1,808      5,064 |     6,872 
+----------------+----------------------+----------
+          Total |    55,520    126,509 |   182,029 
+
+.     forvalues b = 1/8 {
+  2.         display as text _n "`: label g `b''"
+  3.         reghdfe sc aa if g == `b', absorb(levnum yr) vce(cluster rid)
+  4.     }
+
+Warmblood
+(MWFE estimator converged in 5 iterations)
+
+HDFE Linear regression                            Number of obs   =    112,336
+Absorbing 2 HDFE groups                           F(   1,   3329) =     170.48
+Statistics robust to heteroskedasticity           Prob > F        =     0.0000
+                                                  R-squared       =     0.1668
+                                                  Adj R-squared   =     0.1664
+                                                  Within R-sq.    =     0.0304
+Number of clusters (rid)     =      3,330         Root MSE        =     4.4026
+
+                                (Std. Err. adjusted for 3,330 clusters in rid)
+------------------------------------------------------------------------------
+             |               Robust
+          sc |      Coef.   Std. Err.      t    P>|t|     [95% Conf. Interval]
+-------------+----------------------------------------------------------------
+          aa |  -1.752409   .1342127   -13.06   0.000    -2.015557   -1.489261
+       _cons |   64.74701   .1193578   542.46   0.000     64.51299    64.98103
+------------------------------------------------------------------------------
+
+Absorbed degrees of freedom:
+-----------------------------------------------------+
+ Absorbed FE | Categories  - Redundant  = Num. Coefs |
+-------------+---------------------------------------|
+      levnum |         9           0           9     |
+          yr |        36           1          35     |
+-----------------------------------------------------+
+
+Friesian
+(MWFE estimator converged in 6 iterations)
+
+HDFE Linear regression                            Number of obs   =      8,057
+Absorbing 2 HDFE groups                           F(   1,    404) =      26.07
+Statistics robust to heteroskedasticity           Prob > F        =     0.0000
+                                                  R-squared       =     0.1900
+                                                  Adj R-squared   =     0.1863
+                                                  Within R-sq.    =     0.0390
+Number of clusters (rid)     =        405         Root MSE        =     4.2775
+
+                                  (Std. Err. adjusted for 405 clusters in rid)
+------------------------------------------------------------------------------
+             |               Robust
+          sc |      Coef.   Std. Err.      t    P>|t|     [95% Conf. Interval]
+-------------+----------------------------------------------------------------
+          aa |  -1.807072   .3539059    -5.11   0.000    -2.502799   -1.111345
+       _cons |   64.27479   .2832648   226.91   0.000     63.71794    64.83165
+------------------------------------------------------------------------------
+
+Absorbed degrees of freedom:
+-----------------------------------------------------+
+ Absorbed FE | Categories  - Redundant  = Num. Coefs |
+-------------+---------------------------------------|
+      levnum |         9           0           9     |
+          yr |        29           1          28     |
+-----------------------------------------------------+
+
+Iberian
+(dropped 1 singleton observations)
+(MWFE estimator converged in 5 iterations)
+
+HDFE Linear regression                            Number of obs   =     17,794
+Absorbing 2 HDFE groups                           F(   1,    873) =      27.85
+Statistics robust to heteroskedasticity           Prob > F        =     0.0000
+                                                  R-squared       =     0.1205
+                                                  Adj R-squared   =     0.1188
+                                                  Within R-sq.    =     0.0218
+Number of clusters (rid)     =        874         Root MSE        =     4.0662
+
+                                  (Std. Err. adjusted for 874 clusters in rid)
+------------------------------------------------------------------------------
+             |               Robust
+          sc |      Coef.   Std. Err.      t    P>|t|     [95% Conf. Interval]
+-------------+----------------------------------------------------------------
+          aa |  -1.290735     .24458    -5.28   0.000    -1.770768   -.8107011
+       _cons |   63.07499   .2135205   295.40   0.000     62.65591    63.49406
+------------------------------------------------------------------------------
+
+Absorbed degrees of freedom:
+-----------------------------------------------------+
+ Absorbed FE | Categories  - Redundant  = Num. Coefs |
+-------------+---------------------------------------|
+      levnum |         9           0           9     |
+          yr |        25           1          24     |
+-----------------------------------------------------+
+
+Ponies & cobs
+(dropped 1 singleton observations)
+(MWFE estimator converged in 5 iterations)
+
+HDFE Linear regression                            Number of obs   =      7,859
+Absorbing 2 HDFE groups                           F(   1,    387) =      14.64
+Statistics robust to heteroskedasticity           Prob > F        =     0.0002
+                                                  R-squared       =     0.2152
+                                                  Adj R-squared   =     0.2116
+                                                  Within R-sq.    =     0.0298
+Number of clusters (rid)     =        388         Root MSE        =     3.9446
+
+                                  (Std. Err. adjusted for 388 clusters in rid)
+------------------------------------------------------------------------------
+             |               Robust
+          sc |      Coef.   Std. Err.      t    P>|t|     [95% Conf. Interval]
+-------------+----------------------------------------------------------------
+          aa |  -1.480098   .3868526    -3.83   0.000    -2.240694   -.7195018
+       _cons |   64.20165   .3356853   191.26   0.000     63.54165    64.86164
+------------------------------------------------------------------------------
+
+Absorbed degrees of freedom:
+-----------------------------------------------------+
+ Absorbed FE | Categories  - Redundant  = Num. Coefs |
+-------------+---------------------------------------|
+      levnum |         9           0           9     |
+          yr |        28           1          27     |
+-----------------------------------------------------+
+
+Other
+(MWFE estimator converged in 6 iterations)
+
+HDFE Linear regression                            Number of obs   =      9,481
+Absorbing 2 HDFE groups                           F(   1,    526) =      25.08
+Statistics robust to heteroskedasticity           Prob > F        =     0.0000
+                                                  R-squared       =     0.1475
+                                                  Adj R-squared   =     0.1445
+                                                  Within R-sq.    =     0.0284
+Number of clusters (rid)     =        527         Root MSE        =     4.2735
+
+                                  (Std. Err. adjusted for 527 clusters in rid)
+------------------------------------------------------------------------------
+             |               Robust
+          sc |      Coef.   Std. Err.      t    P>|t|     [95% Conf. Interval]
+-------------+----------------------------------------------------------------
+          aa |  -1.625118   .3245178    -5.01   0.000    -2.262628   -.9876078
+       _cons |   63.81927   .2457291   259.71   0.000     63.33654      64.302
+------------------------------------------------------------------------------
+
+Absorbed degrees of freedom:
+-----------------------------------------------------+
+ Absorbed FE | Categories  - Redundant  = Num. Coefs |
+-------------+---------------------------------------|
+      levnum |         9           0           9     |
+          yr |        25           1          24     |
+-----------------------------------------------------+
+
+Arabian
+(MWFE estimator converged in 5 iterations)
+
+HDFE Linear regression                            Number of obs   =     10,501
+Absorbing 2 HDFE groups                           F(   1,    338) =       0.03
+Statistics robust to heteroskedasticity           Prob > F        =     0.8532
+                                                  R-squared       =     0.1689
+                                                  Adj R-squared   =     0.1662
+                                                  Within R-sq.    =     0.0000
+Number of clusters (rid)     =        339         Root MSE        =     4.3412
+
+                                  (Std. Err. adjusted for 339 clusters in rid)
+------------------------------------------------------------------------------
+             |               Robust
+          sc |      Coef.   Std. Err.      t    P>|t|     [95% Conf. Interval]
+-------------+----------------------------------------------------------------
+          aa |  -.0702093   .3792112    -0.19   0.853    -.8161205    .6757019
+       _cons |    62.1444   .3268148   190.15   0.000     61.50155    62.78724
+------------------------------------------------------------------------------
+
+Absorbed degrees of freedom:
+-----------------------------------------------------+
+ Absorbed FE | Categories  - Redundant  = Num. Coefs |
+-------------+---------------------------------------|
+      levnum |         9           0           9     |
+          yr |        26           1          25     |
+-----------------------------------------------------+
+
+American breeds
+(MWFE estimator converged in 6 iterations)
+
+HDFE Linear regression                            Number of obs   =      9,127
+Absorbing 2 HDFE groups                           F(   1,    385) =       1.57
+Statistics robust to heteroskedasticity           Prob > F        =     0.2115
+                                                  R-squared       =     0.1971
+                                                  Adj R-squared   =     0.1942
+                                                  Within R-sq.    =     0.0024
+Number of clusters (rid)     =        386         Root MSE        =     3.9682
+
+                                  (Std. Err. adjusted for 386 clusters in rid)
+------------------------------------------------------------------------------
+             |               Robust
+          sc |      Coef.   Std. Err.      t    P>|t|     [95% Conf. Interval]
+-------------+----------------------------------------------------------------
+          aa |  -.4525658   .3616444    -1.25   0.212    -1.163611    .2584795
+       _cons |   62.57755   .3297945   189.75   0.000     61.92912    63.22597
+------------------------------------------------------------------------------
+
+Absorbed degrees of freedom:
+-----------------------------------------------------+
+ Absorbed FE | Categories  - Redundant  = Num. Coefs |
+-------------+---------------------------------------|
+      levnum |         9           0           9     |
+          yr |        25           1          24     |
+-----------------------------------------------------+
+
+Thoroughbred
+(MWFE estimator converged in 6 iterations)
+
+HDFE Linear regression                            Number of obs   =      6,872
+Absorbing 2 HDFE groups                           F(   1,    318) =       1.35
+Statistics robust to heteroskedasticity           Prob > F        =     0.2469
+                                                  R-squared       =     0.2522
+                                                  Adj R-squared   =     0.2482
+                                                  Within R-sq.    =     0.0017
+Number of clusters (rid)     =        319         Root MSE        =     4.0086
+
+                                  (Std. Err. adjusted for 319 clusters in rid)
+------------------------------------------------------------------------------
+             |               Robust
+          sc |      Coef.   Std. Err.      t    P>|t|     [95% Conf. Interval]
+-------------+----------------------------------------------------------------
+          aa |  -.4015183   .3460987    -1.16   0.247    -1.082451    .2794144
+       _cons |   61.67578    .322976   190.96   0.000     61.04034    62.31122
+------------------------------------------------------------------------------
+
+Absorbed degrees of freedom:
+-----------------------------------------------------+
+ Absorbed FE | Categories  - Redundant  = Num. Coefs |
+-------------+---------------------------------------|
+      levnum |         9           0           9     |
+          yr |        29           1          28     |
+-----------------------------------------------------+
+
+.     gen byte non_wb = g != 1
+
+.     gen byte aa_non_wb = aa * non_wb
+
+.     reghdfe sc aa non_wb aa_non_wb, absorb(levnum yr) vce(cluster rid)
+(MWFE estimator converged in 5 iterations)
+
+HDFE Linear regression                            Number of obs   =    182,029
+Absorbing 2 HDFE groups                           F(   3,   4297) =     173.76
+Statistics robust to heteroskedasticity           Prob > F        =     0.0000
+                                                  R-squared       =     0.1731
+                                                  Adj R-squared   =     0.1729
+                                                  Within R-sq.    =     0.0511
+Number of clusters (rid)     =      4,298         Root MSE        =     4.3268
+
+                                (Std. Err. adjusted for 4,298 clusters in rid)
+------------------------------------------------------------------------------
+             |               Robust
+          sc |      Coef.   Std. Err.      t    P>|t|     [95% Conf. Interval]
+-------------+----------------------------------------------------------------
+          aa |  -1.743151   .1343791   -12.97   0.000    -2.006604   -1.479699
+      non_wb |  -1.863755   .1478114   -12.61   0.000    -2.153541   -1.573968
+   aa_non_wb |   .5091319   .1757732     2.90   0.004     .1645258    .8537381
+       _cons |   64.89674   .1181403   549.32   0.000     64.66512    65.12835
+------------------------------------------------------------------------------
+
+Absorbed degrees of freedom:
+-----------------------------------------------------+
+ Absorbed FE | Categories  - Redundant  = Num. Coefs |
+-------------+---------------------------------------|
+      levnum |         9           0           9     |
+          yr |        36           1          35     |
+-----------------------------------------------------+
+
+. restore
+
+. 
+. 
+. * ---- D.6  The non-warmblood tax ---------------------------------------------------
+. * Share of counted MER tests (Tests 2 and 3, Second-Fourth) at 63%+, and a rough
+. * number of rides to collect three 63% scores (3 / share). This leaves out the
+. * three-judges rule.
+. * Expect: warmblood 54% -> about 6 rides; Friesian 51% -> 6; ponies 48% -> 6;
+. *   Iberian 46% -> 6.5; other 45% -> 6.7; Arabian 35% -> 8.7;
+. *   Thoroughbred 31% -> 9.8; American breeds 29% -> 10.2
+. 
+. keep if mer_ok & inrange(levnum, 3, 5)
+(188,073 observations deleted)
+
+. preserve
+
+.     collapse (mean) p63 = at63 (count) tests = at63, by(g)
+
+.     gen double rides = 3 / p63
+
+.     list g p63 rides tests, noobs
+
+  +-----------------------------------------------+
+  |               g       p63       rides   tests |
+  |-----------------------------------------------|
+  |       Warmblood    .53975   5.5581241   48163 |
+  |        Friesian     .5145   5.8309089    3207 |
+  |         Iberian   .460317   6.5172413    8064 |
+  |   Ponies & cobs   .483832   6.2004951    3340 |
+  |           Other   .449261   6.6776389    3922 |
+  |-----------------------------------------------|
+  |         Arabian   .345095   8.6932672    4648 |
+  | American breeds   .294402   10.190141    2894 |
+  |    Thoroughbred   .305814   9.8098855    2580 |
+  +-----------------------------------------------+
+
+. restore
+
+. 
+. * Counted MER tests per show (same rider, horse and level).
+. * Expect: about 1.45 for every breed (1.40-1.50)
+. gen show = show_name + "|" + string(day, "%td")
+
+. collapse (count) k = sc, by(rid horse show levnum g)
+
+. tabstat k, stat(mean n) format(%4.2f)
+
+    variable |      mean         N
+-------------+--------------------
+           k |      1.45  53132.00
+----------------------------------
+
+. tabstat k, by(g) stat(mean) format(%4.2f)
+
+Summary for variables: k
+     by categories of: g 
+
+              g |      mean
+----------------+----------
+      Warmblood |      1.44
+       Friesian |      1.43
+        Iberian |      1.46
+  Ponies & cobs |      1.45
+          Other |      1.46
+        Arabian |      1.50
+American breeds |      1.46
+   Thoroughbred |      1.40
+----------------+----------
+          Total |      1.45
+---------------------------
+
+. 
+. /******************************************************************************
+>   E  PARTS 2-4: HOW MANY GOLD, SILVER AND BRONZE MEDALISTS MEET THE MER?
+> ******************************************************************************/
+. 
+. * Each rider is counted once, at their highest medal: gold = gold in
+. * 2019-2026; silver = silver in 2019-2026 and no gold; bronze = bronze in
+. * 2019-2026 and no silver or gold.
+. * MER: 63%+ on Tests 2 and 3 (Regular at FEI levels),
+. * two scores with one from a panel or three different judges, a higher MER
+. * counts for the levels below, Junior = Third, Young Rider = Fourth.
+. 
+. * Helper: does a set of 63%+ counted tests make an MER?
+. * (two scores with one from a panel, or three different judges)
+. capture program drop merq
+
+. program define merq
+  1.     syntax , by(varlist) in(varname) gen(name)
+  2.     tempvar n pan key first nd
+  3.     bysort `by': egen `n'   = total(`in')
+  4.     bysort `by': egen `pan' = max(`in' & n_judges >= 2 & !missing(n_judges))
+  5.     gen `key' = jname if `in' & n_judges == 1
+  6.     bysort `by' `key': gen byte `first' = _n == 1 & `key' != ""
+  7.     bysort `by': egen `nd' = total(`first')
+  8.     gen byte `gen' = (`n' >= 2 & `pan') | `nd' >= 3
+  9. end
+
+. 
+. * Helper: the "two 60s" alternative (USDF medal rule): two 60%+ counted
+. * scores, from two different judges or with one from a panel
+. capture program drop merq60
+
+. program define merq60
+  1.     syntax , by(varlist) in(varname) gen(name)
+  2.     tempvar n pan key first nd
+  3.     bysort `by': egen `n'   = total(`in')
+  4.     bysort `by': egen `pan' = max(`in' & n_judges >= 2 & !missing(n_judges))
+  5.     gen `key' = jname if `in' & n_judges == 1
+  6.     bysort `by' `key': gen byte `first' = _n == 1 & `key' != ""
+  7.     bysort `by': egen `nd' = total(`first')
+  8.     gen byte `gen' = `n' >= 2 & (`pan' | `nd' >= 2)
+  9. end
+
+. 
+. 
+. * ---- E.0  MER data -------------------------------------------------------------------
+. * Second and up (Junior and Young Rider tests at Third and Fourth), with a
+. * score, no freestyles.
+. * Expect riders: gold 701, silver 1,712, bronze 2,742
+. 
+. use "$data/medalist_tests.dta", clear
+
+. keep if !missing(day, sc, merlev) & inrange(merlev, 3, 9) & !strpos(tst, "freestyle")
+(215,484 observations deleted)
+
+. label values merlev levnum
+
+. gen jname = ustrtrim(subinstr(judge_names, ",", "", .)) if n_judges == 1
+(44,468 missing values generated)
+
+. gen byte q63 = mer_ok & sc >= 63
+
+. gen byte q60 = mer_ok & sc >= 60
+
+. gen byte open = !missing(to_open2)
+
+. tempfile M
+
+. quietly save "`M'"
+
+. 
+. bysort rider_id: gen byte one = _n == 1
+
+. tab medal if one
+
+      medal |      Freq.     Percent        Cum.
+------------+-----------------------------------
+     Bronze |      2,742       53.19       53.19
+       Gold |        701       13.60       66.79
+     Silver |      1,712       33.21      100.00
+------------+-----------------------------------
+      Total |      5,155      100.00
+
+. preserve
+
+.     keep if one
+(252,038 observations deleted)
+
+.     keep rider_id medal open
+
+.     tempfile riders
+
+.     quietly save "`riders'"
+
+. restore
+
+. 
+. 
+. * ---- E.1  Moving up early -------------------------------------------------------
+. * Riders with tests at the level below before their first test at the new
+. * level: did they hold the MER (the level below or higher) on that day?
+. * 8-year window, as in the posts: 63%+ scores from the 8 calendar years before
+. * the year they moved up, up to the day before (e.g. moved up June 2020 ->
+. * scores from Jan 1, 2012 on). Counting exactly 8 years to the day instead
+. * changes one rider (gold, Inter I: 331 instead of 330) and one rider (silver,
+. * Fourth: 1,005 instead of 1,004); no rounded percentage changes except gold
+. * Inter I (52% instead of 51%).
+. * Grand Prix step: assumes the Inter II MER is needed (Part 2, chart 1).
+. * Expect moved up early (riders):
+. *   to Third:    gold 74% (349 of 474), silver 75% (946 of 1,261), bronze 80% (1,873 of 2,348)
+. *   to Fourth:   gold 64% (362 of 570), silver 64% (1,004 of 1,563), bronze 74% (861 of 1,168)
+. *   to PSG:      gold 78% (454 of 579), silver 78% (1,215 of 1,560)
+. *   to Inter I:  gold 51% (330 of 641)
+. *   to Inter II: gold 32% (139 of 435)
+. *   to Grand Prix: gold 68% (254 of 373)
+. * Expect, didn't yet have two 60s (Part 3 chart): silver to Third 45% (572),
+. *   to Fourth 32% (493), to PSG 50% (774)
+. 
+. forvalues up = 4/9 {
+  2.     local lo = `up' - 1
+  3.     use "`M'", clear
+  4.     gen double d_up = day if merlev == `up'
+  5.     gen double d_lo = day if merlev == `lo'
+  6.     collapse (min) f = d_up flo = d_lo, by(rider_id medal)
+  7.     keep if !missing(f, flo) & flo < f
+  8.     keep rider_id medal f
+  9.     tempfile U
+ 10.     quietly save "`U'"
+ 11. 
+.     use "`M'", clear
+ 12.     keep if q60 & merlev >= `lo'
+ 13.     keep rider_id merlev day n_judges jname q63
+ 14.     joinby rider_id using "`U'"
+ 15.     gen byte in8   = day < f & year(day) >= year(f) - 8
+ 16.     gen byte in8_63 = in8 & q63
+ 17.     merq, by(rider_id merlev) in(in8_63) gen(q)
+ 18.     merq60, by(rider_id merlev) in(in8) gen(q60)
+ 19.     collapse (max) held = q held60 = q60, by(rider_id)
+ 20.     merge 1:1 rider_id using "`U'", nogen
+ 21.     replace held = 0 if missing(held)
+ 22.     replace held60 = 0 if missing(held60)
+ 23.     gen byte early   = !held
+ 24.     gen byte early60 = !held60
+ 25.     display as text _n "Moving up to `: label levnum `up''"
+ 26.     tabstat early early60, by(medal) stat(mean sum n) format(%5.2f)
+ 27. }
+(179,952 missing values generated)
+(190,804 missing values generated)
+(1,072 observations deleted)
+(117,159 observations deleted)
+(98,513 missing values generated)
+(93,471 missing values generated)
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                           255
+        from master                         0  
+        from using                        255  
+
+    matched                             3,828  
+    -----------------------------------------
+(255 real changes made)
+(255 real changes made)
+
+Moving up to Third
+
+Summary statistics: mean, sum, N
+  by categories of: medal 
+
+ medal |     early   early60
+-------+--------------------
+Bronze |      0.80      0.50
+       |   1873.00   1173.00
+       |   2348.00   2348.00
+-------+--------------------
+  Gold |      0.74      0.43
+       |    349.00    202.00
+       |    474.00    474.00
+-------+--------------------
+Silver |      0.75      0.45
+       |    946.00    572.00
+       |   1261.00   1261.00
+-------+--------------------
+ Total |      0.78      0.48
+       |   3168.00   1947.00
+       |   4083.00   4083.00
+----------------------------
+(213,349 missing values generated)
+(179,952 missing values generated)
+(1,854 observations deleted)
+(148,844 observations deleted)
+(82,426 missing values generated)
+(77,455 missing values generated)
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                           153
+        from master                         0  
+        from using                        153  
+
+    matched                             3,148  
+    -----------------------------------------
+(153 real changes made)
+(153 real changes made)
+
+Moving up to Fourth
+
+Summary statistics: mean, sum, N
+  by categories of: medal 
+
+ medal |     early   early60
+-------+--------------------
+Bronze |      0.74      0.37
+       |    861.00    435.00
+       |   1168.00   1168.00
+-------+--------------------
+  Gold |      0.64      0.31
+       |    362.00    175.00
+       |    570.00    570.00
+-------+--------------------
+Silver |      0.64      0.32
+       |   1004.00    493.00
+       |   1563.00   1563.00
+-------+--------------------
+ Total |      0.67      0.33
+       |   2227.00   1103.00
+       |   3301.00   3301.00
+----------------------------
+(220,913 missing values generated)
+(213,349 missing values generated)
+(2,685 observations deleted)
+(188,849 observations deleted)
+(54,576 missing values generated)
+(52,285 missing values generated)
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                            70
+        from master                         0  
+        from using                         70  
+
+    matched                             2,400  
+    -----------------------------------------
+(70 real changes made)
+(70 real changes made)
+
+Moving up to PSG
+
+Summary statistics: mean, sum, N
+  by categories of: medal 
+
+ medal |     early   early60
+-------+--------------------
+Bronze |      0.88      0.60
+       |    290.00    199.00
+       |    331.00    331.00
+-------+--------------------
+  Gold |      0.78      0.49
+       |    454.00    284.00
+       |    579.00    579.00
+-------+--------------------
+Silver |      0.78      0.50
+       |   1215.00    774.00
+       |   1560.00   1560.00
+-------+--------------------
+ Total |      0.79      0.51
+       |   1959.00   1257.00
+       |   2470.00   2470.00
+----------------------------
+(240,522 missing values generated)
+(220,913 missing values generated)
+(3,616 observations deleted)
+(208,498 observations deleted)
+(36,861 missing values generated)
+(33,789 missing values generated)
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                             0
+    matched                             1,539  
+    -----------------------------------------
+(0 real changes made)
+(0 real changes made)
+
+Moving up to Inter I
+
+Summary statistics: mean, sum, N
+  by categories of: medal 
+
+ medal |     early   early60
+-------+--------------------
+Bronze |      0.64      0.30
+       |     21.00     10.00
+       |     33.00     33.00
+-------+--------------------
+  Gold |      0.51      0.09
+       |    330.00     57.00
+       |    641.00    641.00
+-------+--------------------
+Silver |      0.62      0.05
+       |    532.00     44.00
+       |    865.00    865.00
+-------+--------------------
+ Total |      0.57      0.07
+       |    883.00    111.00
+       |   1539.00   1539.00
+----------------------------
+(251,543 missing values generated)
+(240,522 missing values generated)
+(4,586 observations deleted)
+(232,768 observations deleted)
+(13,290 missing values generated)
+(12,237 missing values generated)
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                             0
+    matched                               569  
+    -----------------------------------------
+(0 real changes made)
+(0 real changes made)
+
+Moving up to Inter II
+
+Summary statistics: mean, sum, N
+  by categories of: medal 
+
+ medal |     early   early60
+-------+--------------------
+Bronze |      0.43      0.14
+       |      3.00      1.00
+       |      7.00      7.00
+-------+--------------------
+  Gold |      0.32      0.09
+       |    139.00     37.00
+       |    435.00    435.00
+-------+--------------------
+Silver |      0.39      0.15
+       |     49.00     19.00
+       |    127.00    127.00
+-------+--------------------
+ Total |      0.34      0.10
+       |    191.00     57.00
+       |    569.00    569.00
+----------------------------
+(246,075 missing values generated)
+(251,543 missing values generated)
+(4,729 observations deleted)
+(246,326 observations deleted)
+(5,839 missing values generated)
+(5,346 missing values generated)
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                             6
+        from master                         0  
+        from using                          6  
+
+    matched                               420  
+    -----------------------------------------
+(6 real changes made)
+(6 real changes made)
+
+Moving up to Grand Prix
+
+Summary statistics: mean, sum, N
+  by categories of: medal 
+
+ medal |     early   early60
+-------+--------------------
+  Gold |      0.68      0.27
+       |    254.00    100.00
+       |    373.00    373.00
+-------+--------------------
+Silver |      0.70      0.32
+       |     37.00     17.00
+       |     53.00     53.00
+-------+--------------------
+ Total |      0.68      0.27
+       |    291.00    117.00
+       |    426.00    426.00
+----------------------------
+
+. 
+. 
+. * ---- E.2  Scores below 63% and 60% since 2019 --------------------------------------
+. * Counted tests (Tests 2 and 3; Regular at FEI), 2019-2026.
+. * Expect below 63% / below 60%:
+. *   gold:   Second 21/6, Third 23/7, Fourth 25/9, PSG 30/10, Inter I 28/8, Inter II 45/18
+. *   silver: Second 39/15, Third 42/17, Fourth 48/20, PSG 67/37
+. *   bronze: Second 56/25, Third 63/33, Fourth 66/39
+. 
+. use "`M'", clear
+
+. keep if mer_ok & yr >= 2019
+(135,682 observations deleted)
+
+. gen byte below63 = sc < 63
+
+. gen byte below60 = sc < 60
+
+. foreach m in Gold Silver Bronze {
+  2.     display as text _n "`m' medalists"
+  3.     tabstat below63 below60 if medal == "`m'", by(merlev) stat(mean n) format(%4.2f) nototal
+  4. }
+
+Gold medalists
+
+Summary statistics: mean, N
+  by categories of: merlev 
+
+    merlev |   below63   below60
+-----------+--------------------
+    Second |      0.21      0.06
+           |   2698.00   2698.00
+-----------+--------------------
+     Third |      0.23      0.07
+           |   5230.00   5230.00
+-----------+--------------------
+    Fourth |      0.25      0.09
+           |   3681.00   3681.00
+-----------+--------------------
+       PSG |      0.30      0.10
+           |   7291.00   7291.00
+-----------+--------------------
+   Inter I |      0.28      0.08
+           |   5690.00   5690.00
+-----------+--------------------
+  Inter II |      0.45      0.18
+           |   3952.00   3952.00
+-----------+--------------------
+Grand Prix |      0.61      0.33
+           |   8583.00   8583.00
+--------------------------------
+
+Silver medalists
+
+Summary statistics: mean, N
+  by categories of: merlev 
+
+    merlev |   below63   below60
+-----------+--------------------
+    Second |      0.39      0.15
+           |   6459.00   6459.00
+-----------+--------------------
+     Third |      0.42      0.17
+           |  12340.00  12340.00
+-----------+--------------------
+    Fourth |      0.48      0.20
+           |   9947.00   9947.00
+-----------+--------------------
+       PSG |      0.67      0.37
+           |  15131.00  15131.00
+-----------+--------------------
+   Inter I |      0.58      0.28
+           |   5894.00   5894.00
+-----------+--------------------
+  Inter II |      0.64      0.39
+           |    742.00    742.00
+-----------+--------------------
+Grand Prix |      0.90      0.77
+           |    591.00    591.00
+--------------------------------
+
+Bronze medalists
+
+Summary statistics: mean, N
+  by categories of: merlev 
+
+    merlev |   below63   below60
+-----------+--------------------
+    Second |      0.56      0.25
+           |  12523.00  12523.00
+-----------+--------------------
+     Third |      0.63      0.33
+           |  15463.00  15463.00
+-----------+--------------------
+    Fourth |      0.66      0.39
+           |   3170.00   3170.00
+-----------+--------------------
+       PSG |      0.85      0.68
+           |   1852.00   1852.00
+-----------+--------------------
+   Inter I |      0.52      0.19
+           |    224.00    224.00
+-----------+--------------------
+  Inter II |      0.71      0.45
+           |     42.00     42.00
+-----------+--------------------
+Grand Prix |      0.63      0.38
+           |      8.00      8.00
+--------------------------------
+
+. 
+. 
+. * ---- E.3  Who could enter each level in 2028 (8-year window) ------------------------
+. * Only 63%+ counted tests from 2020 on. "Could enter" a level = holds the MER
+. * for the level below, or any higher MER.
+. * Expect: gold   Third 565, PSG 527, Inter II 471 (if only the Inter I MER is
+. *                needed for Grand Prix), Grand Prix 336 of 701
+. *         silver Third 1,066 (62%), PSG 829 (48%) of 1,712
+. *         bronze Third 946 (35%) of 2,742
+. 
+. use "`M'", clear
+
+. keep if q63 & yr >= 2020
+(203,459 observations deleted)
+
+. merq, by(rider_id merlev) in(q63) gen(q)
+(13,972 missing values generated)
+
+. collapse (max) q, by(rider_id merlev)
+
+. gen byte e_third = q & merlev >= 3
+
+. gen byte e_fourth = q & merlev >= 4
+
+. gen byte e_psg   = q & merlev >= 5
+
+. gen byte e_int2  = q & merlev >= 7
+
+. gen byte e_gp    = q & merlev >= 8
+
+. collapse (max) e_*, by(rider_id)
+
+. merge 1:1 rider_id using "`riders'", nogen
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                         1,231
+        from master                         0  
+        from using                      1,231  
+
+    matched                             3,924  
+    -----------------------------------------
+
+. foreach v of varlist e_* {
+  2.     replace `v' = 0 if missing(`v')
+  3. }
+(1,231 real changes made)
+(1,231 real changes made)
+(1,231 real changes made)
+(1,231 real changes made)
+(1,231 real changes made)
+
+. tempfile elig
+
+. quietly save "`elig'"
+
+. tabstat e_third e_psg e_int2 e_gp, by(medal) stat(sum mean n) format(%6.2f)
+
+Summary statistics: sum, mean, N
+  by categories of: medal 
+
+ medal |   e_third     e_psg    e_int2      e_gp
+-------+----------------------------------------
+Bronze |    946.00    138.00     13.00      2.00
+       |      0.35      0.05      0.00      0.00
+       |   2742.00   2742.00   2742.00   2742.00
+-------+----------------------------------------
+  Gold |    565.00    527.00    471.00    336.00
+       |      0.81      0.75      0.67      0.48
+       |    701.00    701.00    701.00    701.00
+-------+----------------------------------------
+Silver |   1066.00    829.00    316.00     37.00
+       |      0.62      0.48      0.18      0.02
+       |   1712.00   1712.00   1712.00   1712.00
+-------+----------------------------------------
+ Total |   2577.00   1494.00    800.00    375.00
+       |      0.50      0.29      0.16      0.07
+       |   5155.00   5155.00   5155.00   5155.00
+------------------------------------------------
+
+. * Fourth Level (Part 3 chart): expect silver 1,005 (59%)
+. tabstat e_fourth if medal == "Silver", stat(sum mean n) format(%6.2f)
+
+    variable |       sum      mean         N
+-------------+------------------------------
+    e_fourth |   1005.00      0.59   1712.00
+--------------------------------------------
+
+. 
+. * Same, counting all their scores (any year), for the "all their scores" bars.
+. * Expect gold: Third 674, PSG 640, Inter II 572 (if the Inter I MER is enough
+. *   for Grand Prix, 82%), Grand Prix 372 (Inter II MER needed, 53%) of 701
+. preserve
+
+.     use "`M'", clear
+
+.     keep if q63
+(166,307 observations deleted)
+
+.     merq, by(rider_id merlev) in(q63) gen(q)
+(22,278 missing values generated)
+
+.     collapse (max) q, by(rider_id merlev)
+
+.     gen byte a_third = q & merlev >= 3
+
+.     gen byte a_fourth = q & merlev >= 4
+
+.     gen byte a_psg   = q & merlev >= 5
+
+.     gen byte a_int2  = q & merlev >= 7
+
+.     gen byte a_gp    = q & merlev >= 8
+
+.     collapse (max) a_*, by(rider_id)
+
+.     merge 1:1 rider_id using "`riders'", nogen
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                           756
+        from master                         0  
+        from using                        756  
+
+    matched                             4,399  
+    -----------------------------------------
+
+.     foreach v of varlist a_* {
+  2.         replace `v' = 0 if missing(`v')
+  3.     }
+(756 real changes made)
+(756 real changes made)
+(756 real changes made)
+(756 real changes made)
+(756 real changes made)
+
+.     tabstat a_third a_psg a_int2 a_gp if medal == "Gold", stat(sum mean n) format(%6.2f)
+
+   stats |   a_third     a_psg    a_int2      a_gp
+---------+----------------------------------------
+     sum |    674.00    640.00    572.00    372.00
+    mean |      0.96      0.91      0.82      0.53
+       N |    701.00    701.00    701.00    701.00
+--------------------------------------------------
+
+.     * Expect silver (Part 3 chart): Third 1,331 (78%), Fourth 1,232 (72%),
+.     *   PSG 935 (55%) of 1,712
+.     tabstat a_third a_fourth a_psg if medal == "Silver", stat(sum mean n) format(%6.2f)
+
+   stats |   a_third  a_fourth     a_psg
+---------+------------------------------
+     sum |   1331.00   1232.00    935.00
+    mean |      0.78      0.72      0.55
+       N |   1712.00   1712.00   1712.00
+----------------------------------------
+
+. restore
+
+. 
+. 
+. * ---- E.4  Bronze medalists who never earned the Second Level MER -----------------
+. * Lifetime, counted tests (Tests 2 and 3) only. The post counts riders who
+. * rode at least one counted Second Level test.
+. * Expect: 840 earned it; never earned = 61% of the 2,161 bronze medalists who
+. *         rode a counted Second Level test (69% of all 2,742)
+. 
+. use "`M'", clear
+
+. keep if merlev == 3
+(190,804 observations deleted)
+
+. gen byte counted = mer_ok
+
+. gen byte in63 = q63
+
+. merq, by(rider_id) in(in63) gen(q)
+(48,906 missing values generated)
+
+. collapse (max) sec = q rode_counted = counted, by(rider_id)
+
+. merge 1:1 rider_id using "`riders'", nogen
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                           136
+        from master                         0  
+        from using                        136  
+
+    matched                             5,019  
+    -----------------------------------------
+
+. replace sec = 0 if missing(sec)
+(136 real changes made)
+
+. replace rode_counted = 0 if missing(rode_counted)
+(136 real changes made)
+
+. gen byte never_second = !sec
+
+. display as text _n "Bronze medalists who rode a counted Second Level test:"
+
+Bronze medalists who rode a counted Second Level test:
+
+. tabstat never_second if medal == "Bronze" & rode_counted, stat(mean n) format(%5.3f)
+
+    variable |      mean         N
+-------------+--------------------
+never_second |     0.611  2161.000
+----------------------------------
+
+. display as text _n "All bronze medalists:"
+
+All bronze medalists:
+
+. tabstat never_second if medal == "Bronze", stat(mean n) format(%5.3f)
+
+    variable |      mean         N
+-------------+--------------------
+never_second |     0.694  2742.000
+----------------------------------
+
+. 
+. 
+. * ---- E.5  The road to each medal ---------------------------------------------------
+. * Typical (median) rider from their first Second Level test to their medal:
+. * tests, shows, years and horses. Freestyles included. Levels counted:
+. *   bronze Second-Third; silver Second-PSG (+ Junior, Young Rider), riders whose
+. *   first Second Level test came before their silver; gold Second-Grand Prix
+. *   (+ Junior, Young Rider, Intermediate).
+. * Expect: bronze 11 tests, 6 shows, 2.1 years, 1 horse (2,734 riders)
+. *         silver 35 tests, 19 shows, 6.1 years, 2 horses (1,591 riders)
+. *         gold   90 tests, 45 shows, 12.1 years, 5 horses (660 riders)
+. 
+. use "$data/medalist_tests.dta", clear
+
+. bysort rider_id: egen double f2 = min(cond(lev == "Second", day, .))
+(7,827 missing values generated)
+
+. keep if !missing(f2, medal_date)
+(7,827 observations deleted)
+
+. drop if medal == "Silver" & f2 > medal_date
+(1,826 observations deleted)
+
+. gen byte inpath = 0
+
+. replace inpath = inlist(lev, "Second", "Third") if medal == "Bronze"
+(57,809 real changes made)
+
+. replace inpath = inlist(lev, "Second", "Third", "Fourth", "Prix St Georges",    ///
+>     "Junior", "Young Rider") if medal == "Silver"
+(91,829 real changes made)
+
+. replace inpath = inlist(lev, "Second", "Third", "Fourth", "Prix St Georges",    ///
+>     "Intermediate I", "Intermediate II", "Grand Prix") |                       ///
+>     inlist(lev, "Junior", "Young Rider", "Intermediate") if medal == "Gold"
+(100,133 real changes made)
+
+. * (riders need at least one test at these levels)
+. bysort rider_id: egen byte anypath = max(inpath)
+
+. keep if anypath
+(0 observations deleted)
+
+. gen byte inw = inpath & !missing(day) & day >= f2 & day <= medal_date
+
+. bysort rider_id show_name day inw: gen byte new_show  = inw & _n == 1
+
+. bysort rider_id horse inw:         gen byte new_horse = inw & _n == 1 & horse != ""
+
+. * show fees, as in the post: USD 65 a national class (Second-Fourth, Junior),
+. * USD 75 an FEI class, USD 260 a show (assumed)
+. gen double class_fee = inw * cond(inlist(lev, "Second", "Third", "Fourth", "Junior"), 65, 75)
+
+. collapse (sum) tests = inw shows = new_show horses = new_horse class_fees = class_fee ///
+>     (first) medal f2 medal_date, by(rider_id)
+
+. gen double years = (medal_date - f2) / 365.25
+
+. tabstat tests shows years horses, by(medal) stat(median n) format(%5.1f)
+
+Summary statistics: p50, N
+  by categories of: medal ((first) medal)
+
+ medal |     tests     shows     years    horses
+-------+----------------------------------------
+Bronze |      11.0       6.0       2.1       1.0
+       |    2734.0    2734.0    2734.0    2734.0
+-------+----------------------------------------
+  Gold |      90.0      45.0      12.1       5.0
+       |     660.0     660.0     660.0     660.0
+-------+----------------------------------------
+Silver |      35.0      19.0       6.1       2.0
+       |    1591.0    1591.0    1591.0    1591.0
+-------+----------------------------------------
+ Total |      19.0      11.0       4.0       2.0
+       |    4985.0    4985.0    4985.0    4985.0
+------------------------------------------------
+
+. 
+. * Each rider's own show fees, then the median (the post's "Whole journey").
+. * All in adds USD 100 coaching a test, USD 100 gas a show and 1-2 hotel nights
+. * at USD 100 a show.
+. * Expect gold: fees 18,350; all in 36,598 to 41,200 (post: about 37,000-41,000)
+. *        silver 7,230; 14,485 to 16,370. bronze 2,405; 4,870 to 5,505 (Part 4 chart 4)
+. gen double fees   = class_fees + 260 * shows
+
+. gen double allin1 = fees + 100 * tests + 200 * shows
+
+. gen double allin2 = fees + 100 * tests + 300 * shows
+
+. tabstat fees allin1 allin2, by(medal) stat(median) format(%9.0fc)
+
+Summary statistics: p50
+  by categories of: medal ((first) medal)
+
+ medal |      fees    allin1    allin2
+-------+------------------------------
+Bronze |     2,405     4,870     5,505
+  Gold |    18,350    36,598    41,200
+Silver |     7,230    14,485    16,370
+-------+------------------------------
+ Total |     4,160     8,325     9,395
+--------------------------------------
+
+. 
+. 
+. * ---- E.6  Road to each medal, level by level (Part 2 and Part 3 charts) -------------
+. * Gold medalists (Second-Grand Prix) and silver medalists (Second-PSG), every
+. * test at each level up to their medal date
+. * (freestyles and championship classes included; Junior counts as Third,
+. * Young Rider as Fourth). For each rider: tests, shows (show and day),
+. * horses, and years from their first to last test at that level. Median rider
+. * at each level; fees = median tests x USD 65 (national) or 75 (FEI) +
+. * median shows x USD 260.
+. * Expect: level  riders tests shows horses years  fees
+. *   Second         651   15    9    3    6.0   3,315
+. *   Third          685   21   12    3    6.4   4,485
+. *   Fourth         687   15   10    2    5.0   3,575
+. *   PSG            692   15   11    2    4.6   3,985
+. *   Inter I        671   10    7    1    1.8   2,570
+. *   Inter II       447    5    4    1    0.4   1,415
+. *   Grand Prix     701    5    4    1    0.2   1,415
+. * Expect silver:
+. *   Second        1591    9    5    1    1.3   1,885
+. *   Third         1663   12    7    2    1.9   2,600
+. *   Fourth        1712    7    5    1    1.0   1,755
+. *   PSG           1693    4    3    1    0.2   1,080
+. 
+. use "$data/medalist_tests.dta", clear
+
+. keep if inlist(medal, "Gold", "Silver") & !missing(day, merlev, medal_date) & day <= medal_date
+(227,513 observations deleted)
+
+. keep if inrange(merlev, 3, 9) & (medal == "Gold" | merlev <= 6)
+(89,919 observations deleted)
+
+. bysort rider_id merlev show_name day: gen byte new_show  = _n == 1
+
+. bysort rider_id merlev hkey:          gen byte new_horse = _n == 1 & hkey != ""
+
+. gen byte one = 1
+
+. collapse (sum) tests = one shows = new_show horses = new_horse      ///
+>     (min) d0 = day (max) d1 = day (first) medal, by(rider_id merlev)
+
+. gen double years = (d1 - d0) / 365.25
+
+. collapse (median) tests shows horses years (count) riders = tests, by(medal merlev)
+
+. gen double fees = tests * cond(merlev <= 5, 65, 75) + shows * 260
+
+. label values merlev levnum
+
+. format years %4.1f
+
+. format fees %9.0fc
+
+. list medal merlev riders tests shows horses years fees, noobs sepby(medal)
+
+  +-----------------------------------------------------------------------+
+  |  medal       merlev   riders   tests   shows   horses   years    fees |
+  |-----------------------------------------------------------------------|
+  |   Gold       Second      651      15       9        3     6.0   3,315 |
+  |   Gold        Third      685      21      12        3     6.4   4,485 |
+  |   Gold       Fourth      687      15      10        2     5.0   3,575 |
+  |   Gold          PSG      692      15      11        2     4.6   3,985 |
+  |   Gold      Inter I      671      10       7        1     1.8   2,570 |
+  |   Gold     Inter II      447       5       4        1     0.4   1,415 |
+  |   Gold   Grand Prix      701       5       4        1     0.2   1,415 |
+  |-----------------------------------------------------------------------|
+  | Silver       Second     1591       9       5        1     1.3   1,885 |
+  | Silver        Third     1663      12       7        2     1.9   2,600 |
+  | Silver       Fourth     1712       7       5        1     1.0   1,755 |
+  | Silver          PSG     1693       4       3        1     0.2   1,080 |
+  +-----------------------------------------------------------------------+
+
+. 
+. 
+. * ---- E.7  Bronze: what the Second Level MER alone would take (Part 4 chart 4) --
+. * Bronze medalists, counted Second Level tests. Tests and shows from the
+. * rider's first Second Level test until they earned the MER (through the end
+. * of that show), under two rules:
+. *   63% MER: two 63%+ scores with one from a panel, or three different judges
+. *   two 60s: two 60%+ scores with one from a panel, or two different judges
+. * Median rider; fees = USD 65 a class + USD 260 a show; all in adds USD 100
+. * a test and USD 200-300 a show.
+. * Expect: 63%     840 riders, 8 tests, 5 shows, fees 1,820, all in 3,620-4,120
+. *         two 60s 1,695 riders, 5 tests, 3 shows, fees 1,105, all in 2,205-2,505
+. * (The "what they actually rode" bars are E.5: 11 tests, 6 shows, 2,405,
+. *  4,870-5,505.)
+. 
+. foreach rule in 63 60 {
+  2.     use "`M'", clear
+  3.     keep if medal == "Bronze" & merlev == 3
+  4.     gen byte qx = mer_ok & sc >= `rule'
+  5.     local need = cond(`rule' == 63, 3, 2)
+  6.     sort rider_id day row
+  7.     by rider_id: gen long p    = _n
+  8.     by rider_id: gen long cn   = sum(qx)
+  9.     by rider_id: gen long cpan = sum(qx & n_judges >= 2)
+ 10.     gen key = jname if qx & n_judges == 1
+ 11.     bysort rider_id key (day row): gen byte newj = _n == 1 & key != ""
+ 12.     sort rider_id day row
+ 13.     by rider_id: gen long cnd = sum(newj)
+ 14.     gen byte qq = (cn >= 2 & cpan > 0) | cnd >= `need'
+ 15.     by rider_id: egen long pq = min(cond(qq, p, .))
+ 16.     keep if !missing(pq)
+ 17.     by rider_id: gen double dq = day[pq]
+ 18.     by rider_id: gen cq = show_name[pq]
+ 19.     gen byte incl = p <= pq | (day == dq & show_name == cq)
+ 20.     bysort rider_id show_name day incl: gen byte new_show = incl & _n == 1
+ 21.     collapse (sum) tests = incl shows = new_show, by(rider_id)
+ 22.     gen double fees   = 65 * tests + 260 * shows
+ 23.     gen double allin1 = fees + 100 * tests + 200 * shows
+ 24.     gen double allin2 = fees + 100 * tests + 300 * shows
+ 25.     display as text _n "Second Level MER, rule `rule':"
+ 26.     tabstat tests shows fees allin1 allin2, stat(median n) format(%9.0fc)
+ 27. }
+(229,236 observations deleted)
+(22,016 missing values generated)
+(13,600 missing values generated)
+(13,600 observations deleted)
+
+Second Level MER, rule 63:
+
+   stats |     tests     shows      fees    allin1    allin2
+---------+--------------------------------------------------
+     p50 |         8         5     1,820     3,620     4,120
+       N |       840       840       840       840       840
+------------------------------------------------------------
+(229,236 observations deleted)
+(17,397 missing values generated)
+(5,421 missing values generated)
+(5,421 observations deleted)
+
+Second Level MER, rule 60:
+
+   stats |     tests     shows      fees    allin1    allin2
+---------+--------------------------------------------------
+     p50 |         5         3     1,105     2,205     2,505
+       N |     1,695     1,695     1,695     1,695     1,695
+------------------------------------------------------------
+
+. 
+. 
+. /******************************************************************************
+>   F  PART 5: AMATEURS VS. OPEN RIDERS
+> ******************************************************************************/
+. 
+. * A rider counts as open if they ever entered an open-only class after their
+. * last amateur-only class (st2); everyone else counts as amateur,
+. * juniors included. Where a score is compared, the rider type is the one on
+. * the day of the test.
+. 
+. * ---- F.1  Same path to medals ------------------------------------------------------
+. * From the first First Level test to the medal: years, and horses (all, and
+. * main horses with 10+ tests). Standard tests, First-Grand Prix, no freestyles.
+. * Expect (amateur / open): years bronze 4.0 / 3.8, silver 8.1 / 7.9,
+. *   gold 14.3 / 14.0; all horses bronze 2 / 2, silver 3 / 4, gold 5 / 9;
+. *   main horses bronze 1 / 1, silver 1 / 1, gold 3 / 3
+. 
+. use "$data/medalist_tests.dta", clear
+
+. gen byte open = !missing(to_open2)
+
+. bysort rider_id: egen double f1 = min(cond(lev == "First", day, .))
+(4,912 missing values generated)
+
+. keep if !missing(f1, medal_date) & f1 <= medal_date
+(6,856 observations deleted)
+
+. gen byte inw = inrange(levnum, 2, 9) & !strpos(tst, "freestyle") &         ///
+>     !missing(day) & day >= f1 & day <= medal_date
+
+. bysort rider_id horse: egen int horse_tests = total(inw)
+
+. bysort rider_id horse inw: gen byte new_horse = inw & _n == 1 & horse != ""
+
+. gen byte main_horse = new_horse & horse_tests >= 10
+
+. collapse (sum) horses = new_horse main = main_horse                        ///
+>     (first) medal open f1 medal_date, by(rider_id)
+
+. gen double years = (medal_date - f1) / 365.25
+
+. foreach m in Bronze Silver Gold {
+  2.     display as text _n "`m' medalists (open = 1)"
+  3.     tabstat years horses main if medal == "`m'", by(open) stat(median n) format(%5.1f)
+  4. }
+
+Bronze medalists (open = 1)
+
+Summary statistics: p50, N
+  by categories of: open ((first) open)
+
+    open |     years    horses      main
+---------+------------------------------
+       0 |       4.0       2.0       1.0
+         |    1816.0    1816.0    1816.0
+---------+------------------------------
+       1 |       3.8       2.0       1.0
+         |     923.0     923.0     923.0
+---------+------------------------------
+   Total |       4.0       2.0       1.0
+         |    2739.0    2739.0    2739.0
+----------------------------------------
+
+Silver medalists (open = 1)
+
+Summary statistics: p50, N
+  by categories of: open ((first) open)
+
+    open |     years    horses      main
+---------+------------------------------
+       0 |       8.1       3.0       1.0
+         |     863.0     863.0     863.0
+---------+------------------------------
+       1 |       7.9       4.0       1.0
+         |     760.0     760.0     760.0
+---------+------------------------------
+   Total |       8.0       3.0       1.0
+         |    1623.0    1623.0    1623.0
+----------------------------------------
+
+Gold medalists (open = 1)
+
+Summary statistics: p50, N
+  by categories of: open ((first) open)
+
+    open |     years    horses      main
+---------+------------------------------
+       0 |      14.3       5.0       3.0
+         |     209.0     209.0     209.0
+---------+------------------------------
+       1 |      14.0       9.0       3.0
+         |     453.0     453.0     453.0
+---------+------------------------------
+   Total |      14.2       7.0       3.0
+         |     662.0     662.0     662.0
+----------------------------------------
+
+. 
+. 
+. * ---- F.2  Scores at Second-Fourth Level ---------------------------------------------
+. * Share of tests at 60%+ and 63%+, by rider type on the day of the test.
+. * Expect (amateur / open): 60%+ bronze 63 / 65, silver 70 / 80, gold 72 / 90
+. *   Bronze open is 65.4% here (12,615 tests). The post says 66% because it was
+. *   run before repeated rows were removed (12,677 tests, 65.5%). 65% is correct.
+. *                          63%+ bronze 33 / 36, silver 43 / 55, gold 49 / 72
+. 
+. use "$data/medalist_tests.dta", clear
+
+. keep if inrange(levnum, 3, 5) & !missing(sc) & !strpos(tst, "freestyle")
+(294,508 observations deleted)
+
+. gen byte open_now = !missing(to_open2) & day >= to_open2
+
+. gen byte at60 = sc >= 60
+
+. gen byte at63 = sc >= 63
+
+. foreach m in Bronze Silver Gold {
+  2.     display as text _n "`m' medalists (open_now = 1)"
+  3.     tabstat at60 at63 if medal == "`m'", by(open_now) stat(mean n) format(%5.3f)
+  4. }
+
+Bronze medalists (open_now = 1)
+
+Summary statistics: mean, N
+  by categories of: open_now 
+
+open_now |      at60      at63
+---------+--------------------
+       0 |     0.630     0.330
+         |   4.9e+04   4.9e+04
+---------+--------------------
+       1 |     0.654     0.363
+         |   1.3e+04   1.3e+04
+---------+--------------------
+   Total |     0.635     0.337
+         |   6.2e+04   6.2e+04
+------------------------------
+
+Silver medalists (open_now = 1)
+
+Summary statistics: mean, N
+  by categories of: open_now 
+
+open_now |      at60      at63
+---------+--------------------
+       0 |     0.702     0.427
+         |   5.0e+04   5.0e+04
+---------+--------------------
+       1 |     0.805     0.549
+         |   1.7e+04   1.7e+04
+---------+--------------------
+   Total |     0.728     0.458
+         |   6.8e+04   6.8e+04
+------------------------------
+
+Gold medalists (open_now = 1)
+
+Summary statistics: mean, N
+  by categories of: open_now 
+
+open_now |      at60      at63
+---------+--------------------
+       0 |     0.722     0.486
+         |   2.8e+04   2.8e+04
+---------+--------------------
+       1 |     0.898     0.719
+         |   2.0e+04   2.0e+04
+---------+--------------------
+   Total |     0.795     0.583
+         |   4.8e+04   4.8e+04
+------------------------------
+
+. 
+. 
+. * ---- F.3  Who could enter each level in 2028, amateur vs. open ------------------------
+. * Expect (amateur / open): Third  bronze 34 / 35, silver 62 / 62, gold 77 / 82
+. *   medal level (bronze Third, silver PSG, gold Grand Prix):
+. *                          bronze 34 / 35, silver 49 / 48, gold 47 / 48
+. 
+. use "`elig'", clear
+
+. gen byte e_medal = cond(medal == "Bronze", e_third, cond(medal == "Silver", e_psg, e_gp))
+
+. foreach m in Bronze Silver Gold {
+  2.     display as text _n "`m' medalists (open = 1)"
+  3.     tabstat e_third e_medal if medal == "`m'", by(open) stat(mean n) format(%4.2f)
+  4. }
+
+Bronze medalists (open = 1)
+
+Summary statistics: mean, N
+  by categories of: open 
+
+    open |   e_third   e_medal
+---------+--------------------
+       0 |      0.34      0.34
+         |   1818.00   1818.00
+---------+--------------------
+       1 |      0.35      0.35
+         |    924.00    924.00
+---------+--------------------
+   Total |      0.35      0.35
+         |   2742.00   2742.00
+------------------------------
+
+Silver medalists (open = 1)
+
+Summary statistics: mean, N
+  by categories of: open 
+
+    open |   e_third   e_medal
+---------+--------------------
+       0 |      0.62      0.49
+         |    927.00    927.00
+---------+--------------------
+       1 |      0.62      0.48
+         |    785.00    785.00
+---------+--------------------
+   Total |      0.62      0.48
+         |   1712.00   1712.00
+------------------------------
+
+Gold medalists (open = 1)
+
+Summary statistics: mean, N
+  by categories of: open 
+
+    open |   e_third   e_medal
+---------+--------------------
+       0 |      0.77      0.47
+         |    230.00    230.00
+---------+--------------------
+       1 |      0.82      0.48
+         |    471.00    471.00
+---------+--------------------
+   Total |      0.81      0.48
+         |    701.00    701.00
+------------------------------
+
+. 
+. 
+. * ---- F.4  Tests and shows to earn each MER --------------------------------------------
+. * For each level on the way to the medal: tests and shows from the rider's
+. * first test at that level until they earned its MER (through the end of
+. * that show). Medians at each level, added up.
+. * Levels: bronze Second; silver Second-Fourth; gold Second-Inter II.
+. * Expect (amateur and open alike): bronze about 8 tests / 5 shows;
+. *   silver about 26 tests / 15-16 shows; gold about 46 tests / 29 shows
+. 
+. use "`M'", clear
+
+. keep if (medal == "Bronze" & merlev == 3) | (medal == "Silver" & inrange(merlev, 3, 5)) | ///
+>         (medal == "Gold" & inrange(merlev, 3, 8))
+(73,417 observations deleted)
+
+. sort rider_id merlev day row
+
+. by rider_id merlev: gen long p = _n
+
+. by rider_id merlev: gen long cn   = sum(q63)
+
+. by rider_id merlev: gen long cpan = sum(q63 & n_judges >= 2)
+
+. gen key = jname if q63 & n_judges == 1
+(129,802 missing values generated)
+
+. bysort rider_id merlev key (day row): gen byte newj = _n == 1 & key != ""
+
+. sort rider_id merlev day row
+
+. by rider_id merlev: gen long cnd = sum(newj)
+
+. gen byte qq = (cn >= 2 & cpan > 0) | cnd >= 3
+
+. by rider_id merlev: egen long pq = min(cond(qq, p, .))
+(42,069 missing values generated)
+
+. keep if !missing(pq)
+(42,069 observations deleted)
+
+. by rider_id merlev: gen double dq = day[pq]
+
+. by rider_id merlev: gen cq = show_name[pq]
+
+. gen byte incl = p <= pq | (day == dq & show_name == cq)
+
+. bysort rider_id merlev show_name day incl: gen byte new_show = incl & _n == 1
+
+. collapse (sum) tests = incl shows = new_show (first) medal open, by(rider_id merlev)
+
+. collapse (median) tests shows, by(medal open merlev)
+
+. collapse (sum) tests shows, by(medal open)
+
+. list medal open tests shows, noobs sepby(medal)
+
+  +-------------------------------+
+  |  medal   open   tests   shows |
+  |-------------------------------|
+  | Bronze      0       8       5 |
+  | Bronze      1       8       5 |
+  |-------------------------------|
+  |   Gold      0      46      29 |
+  |   Gold      1      46      29 |
+  |-------------------------------|
+  | Silver      0      26      15 |
+  | Silver      1      26      16 |
+  +-------------------------------+
+
+. 
+. 
+. 
+. /******************************************************************************
+>   G  PART 1: THE NEW MER RULE: HOW HIGH IS THE BAR? THE DATA ON JUDGES
+> ******************************************************************************/
+. 
+. * The judges' own rides, every year on record (1991-2026), under the same MER
+. * rule as above: 63%+ on the counted tests, two scores with one from a panel
+. * or three different judges. "R" judges judge through Fourth, so they need
+. * the Second and Third MERs; "S" judges judge through Grand Prix, so they
+. * need Second through Inter II.
+. 
+. * ---- G.0  Judges ------------------------------------------------------------------
+. * Expect: 196 judges with scores: r 52, R 60, S 84 (144 R and S);
+. *         rides from 1991 to 2026
+. 
+. use "$data/judge_list.dta", clear
+
+. tab license
+
+    license |      Freq.     Percent        Cum.
+------------+-----------------------------------
+          R |         60       30.61       30.61
+          S |         84       42.86       73.47
+          r |         52       26.53      100.00
+------------+-----------------------------------
+      Total |        196      100.00
+
+. use "$data/judge_scores.dta", clear
+
+. summarize yr
+
+    Variable |        Obs        Mean    Std. Dev.       Min        Max
+-------------+---------------------------------------------------------
+          yr |     41,318    2008.318    9.236966       1991       2026
+
+. 
+. 
+. * ---- G.1  Judges missing at least one MER they would need --------------------------
+. * Expect: 83 of 144 R and S judges never earned at least one needed MER
+. 
+. capture program drop judge_mer
+
+. program define judge_mer
+  1.     * keeps 63%+ counted rides (optionally from year `since' on), then one row
+.     * per judge with e3-e9 = earned the MER at Second ... Grand Prix
+.     syntax , [since(integer 0)]
+  2.     use "$data/judge_scores.dta", clear
+  3.     keep if ok & sc >= 63 & (yr >= `since' | `since' == 0)
+  4.     gen byte one = 1
+  5.     merq, by(judge levnum) in(one) gen(q)
+  6.     collapse (max) q, by(judge levnum)
+  7.     gen str3 v = "e" + string(levnum)
+  8.     drop levnum
+  9.     reshape wide q, i(judge) j(v) string
+ 10.     rename q* *
+ 11.     merge 1:1 judge using "$data/judge_list.dta", nogen
+ 12.     forvalues k = 3/9 {
+ 13.         capture gen byte e`k' = 0
+ 14.         replace e`k' = 0 if missing(e`k')
+ 15.     }
+ 16. end
+
+. 
+. quietly judge_mer
+
+. gen byte need_miss = cond(license == "R", !e3 | !e4,                         ///
+>                      cond(license == "S", !e3 | !e4 | !e5 | !e6 | !e7 | !e8, .))
+(52 missing values generated)
+
+. tabstat need_miss if license != "r", by(license) stat(sum n) format(%6.0f)
+
+Summary for variables: need_miss
+     by categories of: license 
+
+license |       sum         N
+--------+--------------------
+      R |        22        60
+      S |        61        84
+--------+--------------------
+  Total |        83       144
+-----------------------------
+
+. 
+. * Chart "How many judges never earned the MER?": share of each license who
+. * never earned the MER at each level (exact level, every score ever).
+. * Expect (Second / Third / Fourth / PSG / Inter I / Inter II):
+. *   r 33 / 27 / 38 / 21 / 50 / 75    R 27 / 30 / 42 / 22 / 32 / 73
+. *   S 29 / 27 / 33 / 20 / 27 / 65
+. * Chart "The cost of earning every step", "Never earned" column (judges who
+. * need that step: R and S for Second and Third, S for Fourth up):
+. *   Second 40 of 144 (28%), Third 41 of 144 (28%), Fourth 28 of 84 (33%),
+. *   PSG 17 of 84 (20%), Inter I 23 of 84 (27%), Inter II 55 of 84 (65%)
+. forvalues k = 3/8 {
+  2.     gen byte never`k' = !e`k'
+  3. }
+
+. label variable never3 "Second"
+
+. label variable never4 "Third"
+
+. label variable never5 "Fourth"
+
+. label variable never6 "PSG"
+
+. label variable never7 "Inter I"
+
+. label variable never8 "Inter II"
+
+. tabstat never3-never8, by(license) stat(mean) format(%4.2f)
+
+Summary statistics: mean
+  by categories of: license 
+
+license |    never3    never4    never5    never6    never7    never8
+--------+------------------------------------------------------------
+      R |      0.27      0.30      0.42      0.22      0.32      0.73
+      S |      0.29      0.27      0.33      0.20      0.27      0.65
+      r |      0.33      0.27      0.38      0.21      0.50      0.75
+--------+------------------------------------------------------------
+  Total |      0.29      0.28      0.37      0.21      0.35      0.70
+---------------------------------------------------------------------
+
+. tabstat never3 never4 if license != "r", stat(sum n) format(%6.0f)
+
+   stats |    never3    never4
+---------+--------------------
+     sum |        40        41
+       N |       144       144
+------------------------------
+
+. tabstat never5-never8 if license == "S", stat(sum n) format(%6.0f)
+
+   stats |    never5    never6    never7    never8
+---------+----------------------------------------
+     sum |        28        17        23        55
+       N |        84        84        84        84
+--------------------------------------------------
+
+. 
+. 
+. * ---- G.2  Who could enter each level in 2028 ---------------------------------------
+. * Only scores from 2020 on; a higher MER counts for the levels below.
+. * Expect: Third Level 63 of 144 R and S judges (ever, all years: 127);
+. *         Grand Prix 12 of 84 S judges (ever: 42)
+. 
+. quietly judge_mer, since(2020)
+
+. gen byte third_2028 = e3 | e4 | e5 | e6 | e7 | e8 | e9
+
+. gen byte gp_2028    = e8 | e9
+
+. tabstat third_2028 if license != "r", stat(sum n) format(%6.0f)
+
+    variable |       sum         N
+-------------+--------------------
+  third_2028 |        63       144
+----------------------------------
+
+. tabstat gp_2028 if license == "S", stat(sum n) format(%6.0f)
+
+    variable |       sum         N
+-------------+--------------------
+     gp_2028 |        12        84
+----------------------------------
+
+. 
+. quietly judge_mer
+
+. gen byte third_ever = e3 | e4 | e5 | e6 | e7 | e8 | e9
+
+. gen byte gp_ever    = e8 | e9
+
+. tabstat third_ever if license != "r", stat(sum n) format(%6.0f)
+
+    variable |       sum         N
+-------------+--------------------
+  third_ever |       127       144
+----------------------------------
+
+. tabstat gp_ever if license == "S", stat(sum n) format(%6.0f)
+
+    variable |       sum         N
+-------------+--------------------
+     gp_ever |        42        84
+----------------------------------
+
+. 
+. * Chart "What happens when old scores expire?": every level, out of the
+. * judges licensed to judge it (R and S for Third and Fourth, S for PSG up).
+. * "Could enter" = the MER for the level below or any higher MER.
+. * Expect all scores ever: Third 127 (88%), Fourth 123 (85%), PSG 72 (86%),
+. *   Inter I 72 (86%), Inter II 66 (79%), Grand Prix 42 (50%)
+. * Expect 2028: 63 (44%), 59 (41%), 26 (31%), 22 (26%), 17 (20%), 12 (14%)
+. foreach w in ever 2028 {
+  2.     if "`w'" == "ever" quietly judge_mer
+  3.     else quietly judge_mer, since(2020)
+  4.     forvalues k = 4/9 {
+  5.         local b = `k' - 1
+  6.         gen byte can`k' = 0
+  7.         forvalues j = `b'/9 {
+  8.             replace can`k' = 1 if e`j'
+  9.         }
+ 10.     }
+ 11.     display as text _n "Could enter each level (`w'):"
+ 12.     tabstat can4 can5 if license != "r", stat(sum mean n) format(%6.2f)
+ 13.     tabstat can6 can7 can8 can9 if license == "S", stat(sum mean n) format(%6.2f)
+ 14. }
+(139 real changes made)
+(11 real changes made)
+(9 real changes made)
+(8 real changes made)
+(1 real change made)
+(0 real changes made)
+(2 real changes made)
+(141 real changes made)
+(11 real changes made)
+(11 real changes made)
+(1 real change made)
+(0 real changes made)
+(2 real changes made)
+(123 real changes made)
+(35 real changes made)
+(1 real change made)
+(0 real changes made)
+(3 real changes made)
+(155 real changes made)
+(2 real changes made)
+(0 real changes made)
+(3 real changes made)
+(128 real changes made)
+(2 real changes made)
+(4 real changes made)
+(58 real changes made)
+(23 real changes made)
+
+Could enter each level (ever):
+
+   stats |      can4      can5
+---------+--------------------
+     sum |    127.00    123.00
+    mean |      0.88      0.85
+       N |    144.00    144.00
+------------------------------
+
+   stats |      can6      can7      can8      can9
+---------+----------------------------------------
+     sum |     72.00     72.00     66.00     42.00
+    mean |      0.86      0.86      0.79      0.50
+       N |     84.00     84.00     84.00     84.00
+--------------------------------------------------
+(43 real changes made)
+(20 real changes made)
+(7 real changes made)
+(14 real changes made)
+(5 real changes made)
+(2 real changes made)
+(4 real changes made)
+(56 real changes made)
+(8 real changes made)
+(15 real changes made)
+(6 real changes made)
+(2 real changes made)
+(4 real changes made)
+(43 real changes made)
+(21 real changes made)
+(8 real changes made)
+(2 real changes made)
+(5 real changes made)
+(59 real changes made)
+(8 real changes made)
+(2 real changes made)
+(5 real changes made)
+(41 real changes made)
+(6 real changes made)
+(7 real changes made)
+(23 real changes made)
+(14 real changes made)
+
+Could enter each level (2028):
+
+   stats |      can4      can5
+---------+--------------------
+     sum |     63.00     59.00
+    mean |      0.44      0.41
+       N |    144.00    144.00
+------------------------------
+
+   stats |      can6      can7      can8      can9
+---------+----------------------------------------
+     sum |     26.00     22.00     17.00     12.00
+    mean |      0.31      0.26      0.20      0.14
+       N |     84.00     84.00     84.00     84.00
+--------------------------------------------------
+
+. 
+. 
+. * ---- G.3  Tests, shows and fees to earn each MER, Second to Inter II -----------------
+. * For each judge and level: their rides at that level, in date order, from
+. * their first until the ride that completed the MER (plus the rest of that
+. * show). Shows = competition and year. Medians across judges who earned it
+. * (all 196 judges), added up across the six steps.
+. * Fees (assumed): USD 65 a national class, USD 75 an FEI class, USD 260 a
+. * show. All in: + USD 100 coaching a test, USD 100 gas a show, 1-2 hotel nights at USD 100.
+. * 60% version: two 60%+ counted scores from different judges, or one from a panel.
+. * Expect (63%): judges who earned it 139 / 141 / 123 / 155 / 128 / 58;
+. *   tests 14 / 13 / 19 / 10 / 7 / 7.5, shows 7 / 7 / 9 / 8 / 6 / 5
+. *   -> about 71 tests, 42 shows, USD 15,748 in fees, USD 31,198-35,398 all in
+. * Expect (60%): judges 162 / 162 / 157 / 175 / 152 / 106;
+. *   tests 8 / 6 / 8 / 4 / 4 / 3, shows 4 / 3 / 5 / 3 / 3 / 3
+. *   -> 33 tests, 21 shows, USD 7,715 in fees, USD 15,215-17,315 all in
+. 
+. use "$data/judge_scores.dta", clear
+
+. keep if !missing(day) & inrange(levnum, 3, 8)
+(4,270 observations deleted)
+
+. sort judge levnum day row
+
+. by judge levnum: gen long p = _n
+
+. * 63% rule, ride by ride
+. gen byte q63 = ok & sc >= 63
+
+. by judge levnum: gen long c63 = sum(q63)
+
+. by judge levnum: gen long p63 = sum(q63 & n_judges >= 2)
+
+. gen key = jname if q63 & n_judges == 1
+(25,262 missing values generated)
+
+. bysort judge levnum key (day row): gen byte nk = _n == 1 & key != ""
+
+. sort judge levnum day row
+
+. by judge levnum: gen long d63 = sum(nk)
+
+. gen byte done63 = (c63 >= 2 & p63 > 0) | d63 >= 3
+
+. drop key nk
+
+. * 60% rule, ride by ride
+. gen byte q60 = ok & sc >= 60
+
+. by judge levnum: gen long c60 = sum(q60)
+
+. by judge levnum: gen long p60 = sum(q60 & n_judges >= 2)
+
+. gen key = jstr if q60
+(15,721 missing values generated)
+
+. bysort judge levnum key (day row): gen byte nk = _n == 1 & key != ""
+
+. sort judge levnum day row
+
+. by judge levnum: gen long d60 = sum(nk)
+
+. gen byte done60 = c60 >= 2 & (p60 > 0 | d60 >= 2)
+
+. drop key nk
+
+. tempfile rides
+
+. quietly save "`rides'"
+
+. 
+. foreach r in 63 60 {
+  2.     use "`rides'", clear
+  3.     by judge levnum: egen long pq = min(cond(done`r', p, .))
+  4.     keep if !missing(pq)
+  5.     by judge levnum: gen double dq = day[pq]
+  6.     by judge levnum: gen cq = comp[pq]
+  7.     gen byte incl = p <= pq | (day == dq & comp == cq)
+  8.     bysort judge levnum comp yr incl: gen byte new_show = incl & _n == 1
+  9.     collapse (sum) tests = incl shows = new_show, by(judge levnum)
+ 10.     collapse (median) tests shows (count) judges = tests, by(levnum)
+ 11.     gen double fees = tests * cond(levnum <= 5, 65, 75) + shows * 260
+ 12.     display as text _n "`r'% rule: median judge who earned each MER"
+ 13.     list levnum judges tests shows fees, noobs
+ 14.     quietly summarize tests
+ 15.     local t = r(sum)
+ 16.     quietly summarize shows
+ 17.     local s = r(sum)
+ 18.     quietly summarize fees
+ 19.     local f = r(sum)
+ 20.     local lo = `f' + 100 * `t' + 200 * `s'
+ 21.     local hi = `f' + 100 * `t' + 300 * `s'
+ 22.     display as result "Total: `t' tests, `s' shows, fees " %7.0fc `f'
+ 23.     display as result "All in: " %7.0fc `lo' " to " %7.0fc `hi'
+ 24. }
+(2,984 missing values generated)
+(2,984 observations deleted)
+
+63% rule: median judge who earned each MER
+
+  +------------------------------------------+
+  | levnum   judges   tests   shows     fees |
+  |------------------------------------------|
+  |      3      139      14       7     2730 |
+  |      4      141      13       7     2665 |
+  |      5      123      19       9     3575 |
+  |      6      155      10       8     2830 |
+  |      7      128       7       6     2085 |
+  |------------------------------------------|
+  |      8       58     7.5       5   1862.5 |
+  +------------------------------------------+
+Total: 70.5 tests, 42 shows, fees  15,748
+All in:  31,198 to  35,398
+(606 missing values generated)
+(606 observations deleted)
+
+60% rule: median judge who earned each MER
+
+  +----------------------------------------+
+  | levnum   judges   tests   shows   fees |
+  |----------------------------------------|
+  |      3      162       8       4   1560 |
+  |      4      162       6       3   1170 |
+  |      5      157       8       5   1820 |
+  |      6      175       4       3   1080 |
+  |      7      152       4       3   1080 |
+  |----------------------------------------|
+  |      8      106       3       3   1005 |
+  +----------------------------------------+
+Total: 33 tests, 21 shows, fees   7,715
+All in:  15,215 to  17,315
+
+. 
+. * Total time (63% rule): judges who earned every step from Second to Inter II,
+. * years from their first Second Level ride to the ride that completed the
+. * Inter II MER. Middle half and median (centile uses the (n+1)p rule).
+. * Expect: 45 judges; 25th 8.1, median 12.2, 75th 20.2 years ("8-20 years")
+. use "`rides'", clear
+
+. by judge levnum: egen long pq = min(cond(done63, p, .))
+(2,984 missing values generated)
+
+. by judge levnum: gen double d0 = day[1]
+
+. by judge levnum: gen double dq = day[pq] if !missing(pq)
+(2,984 missing values generated)
+
+. by judge levnum: keep if _n == 1
+(36,040 observations deleted)
+
+. keep judge levnum d0 dq
+
+. reshape wide d0 dq, i(judge) j(levnum)
+(note: j = 3 4 5 6 7 8)
+
+Data                               long   ->   wide
+-----------------------------------------------------------------------------
+Number of obs.                     1008   ->     193
+Number of variables                   4   ->      13
+j variable (6 values)            levnum   ->   (dropped)
+xij variables:
+                                     d0   ->   d03 d04 ... d08
+                                     dq   ->   dq3 dq4 ... dq8
+-----------------------------------------------------------------------------
+
+. keep if !missing(dq3, dq4, dq5, dq6, dq7, dq8)
+(148 observations deleted)
+
+. gen double years = (dq8 - d03) / 365.25
+
+. count
+  45
+
+. centile years, centile(25 50 75)
+
+                                                       -- Binom. Interp. --
+    Variable |       Obs  Percentile    Centile        [95% Conf. Interval]
+-------------+-------------------------------------------------------------
+       years |        45         25    8.069815        .3809433    10.10361
+             |                   50    12.16975        9.724666    17.42292
+             |                   75    20.19439        15.98943    22.01631
+
+. 
+. 
+. log close
+      name:  <unnamed>
+       log:  D:/datadrivendressage/data/output/medalists.log
+  log type:  text
+ closed on:  16 Dec 2026, 17:53:04
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
