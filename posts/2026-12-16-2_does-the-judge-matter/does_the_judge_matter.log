@@ -1,0 +1,918 @@
+------------------------------------------------------------------------------------------
+      name:  <unnamed>
+       log:  D:/datadrivendressage/data/output/judges_full.log
+  log type:  text
+ opened on:  16 Dec 2026, 15:36:49
+
+. 
+. use "$data/judge_scores_long.dta", clear
+
+. 
+. * Compare every score with the average score at the same level and year
+. bysort year level_num: egen double level_year_mean = mean(score)
+
+. gen double score_dm = score - level_year_mean
+
+. quietly save "$out/all.dta", replace
+
+. 
+. * Same-horse sample (used in 2.1-2.3):
+. *   horses scored by 3+ different judges at the same level, breed known.
+. *   r = how far this judge's score is from that horse's average at that level.
+. use "$out/all.dta", clear
+
+. drop if missing(breed_grp)
+(30,112 observations deleted)
+
+. egen long horse_level = group(horse_id level_num)
+
+. bysort horse_level judge_id: gen byte first_judge = _n == 1
+
+. bysort horse_level: egen n_judges_seen = total(first_judge)
+
+. keep if n_judges_seen >= 3
+(47,670 observations deleted)
+
+. bysort horse_level: egen double horse_avg = mean(score_dm)
+
+. gen double r = score_dm - horse_avg
+
+. gen byte non_wb = breed_grp != 1
+
+. quietly save "$out/samehorse.dta", replace
+
+. 
+. * Helper program: for each judge, how much higher/lower they score group A
+. * than group B on the same horses, compared with the typical (median) judge.
+. * "Clearly" tougher/kinder = more than chance would explain (|z| > 1.96).
+. capture program drop judge_gap
+
+. program define judge_gap
+  1.     syntax , var(name) a(integer) b(integer) min(integer) saveas(string)
+  2. 
+.     use "$out/samehorse.dta", clear
+  3.     keep if inlist(`var', `a', `b')
+  4.     gen byte in_a = `var' == `a'
+  5. 
+.     collapse (mean) m = r  (sd) s = r  (count) n = r, by(judge_id in_a)
+  6.     reshape wide m s n, i(judge_id) j(in_a)
+  7.     * (in Stata a missing count counts as huge, so rule it out first)
+.     keep if !missing(n1, n0) & n1 >= `min' & n0 >= `min'
+  8. 
+.     gen double gap = m1 - m0
+  9.     gen double se  = sqrt(s1^2/n1 + s0^2/n0)
+ 10.     quietly summarize gap, detail
+ 11.     gen double centered = gap - r(p50)
+ 12.     gen double z        = centered / se
+ 13.     gen byte tougher    = z < -1.96
+ 14.     gen byte kinder     = z >  1.96
+ 15. 
+.     quietly count if tougher
+ 16.     local n_tough = r(N)
+ 17.     quietly count if kinder
+ 18.     local n_kind = r(N)
+ 19.     display as result "`saveas':  judges " _N                       ///
+>         "   clearly tougher " `n_tough' "   clearly kinder " `n_kind'
+ 20.     quietly save "$out/`saveas'.dta", replace
+ 21. end
+
+. 
+. 
+. * ---- 2.1  Does the judge matter? ----------------------------------------------
+. * Expect: 185 judges; 70 clearly tougher, 68 clearly kinder;
+. *         toughest tenth -0.77, kindest tenth +0.94
+. 
+. use "$out/samehorse.dta", clear
+
+. collapse (mean) m = r  (sd) s = r  (count) n = r, by(judge_id)
+
+. keep if n >= 200
+(193 observations deleted)
+
+. 
+. quietly summarize m, detail
+
+. gen double overall = m - r(p50)
+
+. gen double z       = overall / (s / sqrt(n))
+
+. gen byte tougher   = z < -1.96
+
+. gen byte kinder    = z >  1.96
+
+. 
+. count
+  185
+
+. count if tougher
+  70
+
+. count if kinder
+  68
+
+. _pctile overall, p(10 90)
+
+. display "Toughest tenth: " %5.2f r(r1) "    Kindest tenth: " %5.2f r(r2)
+Toughest tenth: -0.77    Kindest tenth:  0.94
+
+. 
+. keep judge_id overall
+
+. quietly save "$out/judge_overall.dta", replace
+
+. 
+. * Are judges consistent over time?
+. * Split each judge's years at their own middle year; 100+ scores in each half.
+. * Expect: correlation about 0.69
+. use "$out/all.dta", clear
+
+. bysort judge_id: egen double middle_year = median(year)
+
+. gen byte later = year > middle_year
+
+. collapse (mean) m = score_dm  (count) n = score_dm, by(judge_id later)
+
+. reshape wide m n, i(judge_id) j(later)
+(note: j = 0 1)
+
+Data                               long   ->   wide
+-----------------------------------------------------------------------------
+Number of obs.                      606   ->     380
+Number of variables                   4   ->       5
+j variable (2 values)             later   ->   (dropped)
+xij variables:
+                                      m   ->   m0 m1
+                                      n   ->   n0 n1
+-----------------------------------------------------------------------------
+
+. keep if n0 >= 100 & n1 >= 100
+(181 observations deleted)
+
+. correlate m0 m1
+(obs=163)
+
+             |       m0       m1
+-------------+------------------
+          m0 |   1.0000
+          m1 |   0.6949   1.0000
+
+
+. 
+. 
+. * ---- 2.2  Judges and breed -------------------------------------------------------
+. * Expect: non-traditional 21 tougher / 27 kinder of 154
+. *         dressage-type   19 tougher / 21 kinder of 166
+. 
+. judge_gap, var(breed_grp) a(3) b(1) min(40) saveas(judge_nontrad)
+(70,733 observations deleted)
+(note: j = 0 1)
+
+Data                               long   ->   wide
+-----------------------------------------------------------------------------
+Number of obs.                      706   ->     378
+Number of variables                   5   ->       7
+j variable (2 values)              in_a   ->   (dropped)
+xij variables:
+                                      m   ->   m0 m1
+                                      s   ->   s0 s1
+                                      n   ->   n0 n1
+-----------------------------------------------------------------------------
+(224 observations deleted)
+judge_nontrad:  judges 154   clearly tougher 21   clearly kinder 27
+
+. judge_gap, var(breed_grp) a(2) b(1) min(40) saveas(judge_dtype)
+(63,633 observations deleted)
+(note: j = 0 1)
+
+Data                               long   ->   wide
+-----------------------------------------------------------------------------
+Number of obs.                      724   ->     372
+Number of variables                   5   ->       7
+j variable (2 values)              in_a   ->   (dropped)
+xij variables:
+                                      m   ->   m0 m1
+                                      s   ->   s0 s1
+                                      n   ->   n0 n1
+-----------------------------------------------------------------------------
+(206 observations deleted)
+judge_dtype:  judges 166   clearly tougher 19   clearly kinder 21
+
+. 
+. * How many judges score warmbloods higher than everything else?
+. * Expect: all 174
+. use "$out/all.dta", clear
+
+. drop if missing(breed_grp)
+(30,112 observations deleted)
+
+. gen byte wb = breed_grp == 1
+
+. collapse (mean) m = score_dm  (count) n = score_dm, by(judge_id wb)
+
+. reshape wide m n, i(judge_id) j(wb)
+(note: j = 0 1)
+
+Data                               long   ->   wide
+-----------------------------------------------------------------------------
+Number of obs.                      743   ->     380
+Number of variables                   4   ->       5
+j variable (2 values)                wb   ->   (dropped)
+xij variables:
+                                      m   ->   m0 m1
+                                      n   ->   n0 n1
+-----------------------------------------------------------------------------
+
+. keep if !missing(n1, n0) & n1 >= 100 & n0 >= 100
+(206 observations deleted)
+
+. count
+  174
+
+. count if m1 > m0
+  174
+
+. 
+. * Are judges who are tough overall also tough on non-traditional breeds?
+. * Expect: correlation about 0.3
+. use "$out/judge_nontrad.dta", clear
+
+. keep judge_id gap
+
+. merge 1:1 judge_id using "$out/judge_overall.dta", keep(match) nogen
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                             0
+    matched                               153  
+    -----------------------------------------
+
+. quietly summarize gap, detail
+
+. gen double gap_centered = gap - r(p50)
+
+. xtile toughness_quarter = overall, nq(4)
+
+. tabstat gap_centered, by(toughness_quarter) stat(mean n)
+
+Summary for variables: gap_centered
+     by categories of: toughness_quarter (4 quantiles of overall)
+
+toughness_quarter |      mean         N
+------------------+--------------------
+                1 |  -.225497        39
+                2 | -.2356103        38
+                3 |  .2445868        38
+                4 |  .1361585        38
+------------------+--------------------
+            Total |  -.021433       153
+---------------------------------------
+
+. correlate gap overall
+(obs=153)
+
+             |      gap  overall
+-------------+------------------
+         gap |   1.0000
+     overall |   0.3237   1.0000
+
+
+. 
+. 
+. * ---- 2.3  Amateurs and juniors --------------------------------------------------
+. * Expect: AA 11 tougher / 15 kinder of 139
+. *         Jr 13 tougher / 14 kinder of 151
+. 
+. judge_gap, var(rider_type) a(2) b(1) min(60) saveas(judge_aa)
+(95,462 observations deleted)
+(note: j = 0 1)
+
+Data                               long   ->   wide
+-----------------------------------------------------------------------------
+Number of obs.                      727   ->     375
+Number of variables                   5   ->       7
+j variable (2 values)              in_a   ->   (dropped)
+xij variables:
+                                      m   ->   m0 m1
+                                      s   ->   s0 s1
+                                      n   ->   n0 n1
+-----------------------------------------------------------------------------
+(236 observations deleted)
+judge_aa:  judges 139   clearly tougher 11   clearly kinder 15
+
+. judge_gap, var(rider_type) a(3) b(1) min(40) saveas(judge_jr)
+(152,357 observations deleted)
+(note: j = 0 1)
+
+Data                               long   ->   wide
+-----------------------------------------------------------------------------
+Number of obs.                      711   ->     370
+Number of variables                   5   ->       7
+j variable (2 values)              in_a   ->   (dropped)
+xij variables:
+                                      m   ->   m0 m1
+                                      s   ->   s0 s1
+                                      n   ->   n0 n1
+-----------------------------------------------------------------------------
+(219 observations deleted)
+judge_jr:  judges 151   clearly tougher 13   clearly kinder 14
+
+. 
+. * Are judges who are tough overall also tough on amateurs?
+. use "$out/judge_aa.dta", clear
+
+. keep judge_id centered
+
+. merge 1:1 judge_id using "$out/judge_overall.dta", keep(match) nogen
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                             0
+    matched                               138  
+    -----------------------------------------
+
+. correlate centered overall
+(obs=138)
+
+             | centered  overall
+-------------+------------------
+    centered |   1.0000
+     overall |   0.4193   1.0000
+
+
+. 
+. * How much does the judge draw matter, by level, rider type and breed?
+. * Range from the toughest tenth to the kindest tenth of judges,
+. * after taking out chance (2.56 x the true spread between judges).
+. use "$out/samehorse.dta", clear
+
+. keep if !missing(rider_type) & level_num >= 1
+(45,881 observations deleted)
+
+. gen level_grp = level_num
+
+. replace level_grp = 7 if level_num == 8      // Inter II and Grand Prix together
+(7,589 real changes made)
+
+. 
+. collapse (mean) m = r  (sd) s = r  (count) n = r, ///
+>     by(level_grp rider_type non_wb judge_id)
+
+. keep if n >= 20
+(6,044 observations deleted)
+
+. gen double chance = s^2 / n
+
+. 
+. collapse (sd) spread = m  (mean) chance  (count) judges = m, ///
+>     by(level_grp rider_type non_wb)
+
+. gen double draw_range = 2.56 * sqrt(max(spread^2 - chance, 0)) if judges >= 15
+(3 missing values generated)
+
+. list level_grp rider_type non_wb judges draw_range, sepby(rider_type non_wb)
+
+     +---------------------------------------------------+
+     | level_~p   rider_~e   non_wb   judges   draw_ra~e |
+     |---------------------------------------------------|
+  1. |        1       Open        0       69   2.2360066 |
+     |---------------------------------------------------|
+  2. |        1       Open        1       62   2.3228033 |
+     |---------------------------------------------------|
+  3. |        1         AA        0      129   2.2446604 |
+     |---------------------------------------------------|
+  4. |        1         AA        1      132   2.4326403 |
+     |---------------------------------------------------|
+  5. |        1      Jr/YR        0       82   1.9700819 |
+     |---------------------------------------------------|
+  6. |        1      Jr/YR        1      104   3.1223691 |
+     |---------------------------------------------------|
+  7. |        2       Open        0       87   1.9657358 |
+     |---------------------------------------------------|
+  8. |        2       Open        1       62   2.2611308 |
+     |---------------------------------------------------|
+  9. |        2         AA        0      149   2.5245146 |
+     |---------------------------------------------------|
+ 10. |        2         AA        1      131     2.48571 |
+     |---------------------------------------------------|
+ 11. |        2      Jr/YR        0       97   2.2682431 |
+     |---------------------------------------------------|
+ 12. |        2      Jr/YR        1       93   2.5655075 |
+     |---------------------------------------------------|
+ 13. |        3       Open        0       60   1.6696922 |
+     |---------------------------------------------------|
+ 14. |        3       Open        1       40   2.2797397 |
+     |---------------------------------------------------|
+ 15. |        3         AA        0      122    2.212496 |
+     |---------------------------------------------------|
+ 16. |        3         AA        1       99   2.4613038 |
+     |---------------------------------------------------|
+ 17. |        3      Jr/YR        0       67   1.5329205 |
+     |---------------------------------------------------|
+ 18. |        3      Jr/YR        1       59   1.7572125 |
+     |---------------------------------------------------|
+ 19. |        4       Open        0       78   1.7289462 |
+     |---------------------------------------------------|
+ 20. |        4       Open        1       38   1.1439886 |
+     |---------------------------------------------------|
+ 21. |        4         AA        0      128   1.9473176 |
+     |---------------------------------------------------|
+ 22. |        4         AA        1       86   1.9910218 |
+     |---------------------------------------------------|
+ 23. |        4      Jr/YR        0       83   1.8439353 |
+     |---------------------------------------------------|
+ 24. |        4      Jr/YR        1       51   2.1452138 |
+     |---------------------------------------------------|
+ 25. |        5       Open        0       54   1.6595032 |
+     |---------------------------------------------------|
+ 26. |        5       Open        1        9           . |
+     |---------------------------------------------------|
+ 27. |        5         AA        0       95   1.9059767 |
+     |---------------------------------------------------|
+ 28. |        5         AA        1       55   2.1443385 |
+     |---------------------------------------------------|
+ 29. |        5      Jr/YR        0       54   1.7964391 |
+     |---------------------------------------------------|
+ 30. |        5      Jr/YR        1       15   2.2608324 |
+     |---------------------------------------------------|
+ 31. |        6       Open        0       99   1.6695114 |
+     |---------------------------------------------------|
+ 32. |        6       Open        1       22   1.5247651 |
+     |---------------------------------------------------|
+ 33. |        6         AA        0      115   1.6538518 |
+     |---------------------------------------------------|
+ 34. |        6         AA        1       60   2.2234531 |
+     |---------------------------------------------------|
+ 35. |        6      Jr/YR        0       72   1.4615108 |
+     |---------------------------------------------------|
+ 36. |        6      Jr/YR        1       21   1.9068247 |
+     |---------------------------------------------------|
+ 37. |        7       Open        0       43   1.0685958 |
+     |---------------------------------------------------|
+ 38. |        7       Open        1        3           . |
+     |---------------------------------------------------|
+ 39. |        7         AA        0       74   1.6456275 |
+     |---------------------------------------------------|
+ 40. |        7         AA        1        9           . |
+     |---------------------------------------------------|
+ 41. |        7      Jr/YR        0       22   2.4943067 |
+     +---------------------------------------------------+
+
+. 
+. 
+. * ---- 2.4  How often do judges agree? ----------------------------------------
+. * Rides with 2-5 judges (6+ means two entries were merged by mistake).
+. * Expect: about 42,400 rides; average high-low gap 2.3;
+. *         about half the rides 2+ points apart
+. 
+. use "$out/all.dta", clear
+
+. keep if num_judges >= 2
+(235,868 observations deleted)
+
+. bysort ride_id: gen n_scores = _N
+
+. keep if inrange(n_scores, 2, 5)
+(2,935 observations deleted)
+
+. 
+. collapse (max) high = score  (min) low = score, by(ride_id)
+
+. gen gap = high - low
+
+. gen byte two_plus = gap >= 2
+
+. 
+. count
+  42,389
+
+. summarize gap
+
+    Variable |        Obs        Mean    Std. Dev.       Min        Max
+-------------+---------------------------------------------------------
+         gap |     42,389    2.328742    1.776154          0       16.4
+
+. summarize two_plus
+
+    Variable |        Obs        Mean    Std. Dev.       Min        Max
+-------------+---------------------------------------------------------
+    two_plus |     42,389    .4951992    .4999828          0          1
+
+. 
+. 
+. * ---- 2.5  Horse & rider vs judge vs the ride ------------------------------------
+. * How much of the difference in scores goes with the horse & rider,
+. * the judge, and the ride itself. Credit that overlaps is split evenly.
+. * Expect: horse & rider 60%, judge 3%, the ride 37%, breed about 1.3%
+. 
+. use "$out/all.dta", clear
+
+. egen long horse_level = group(horse_id level_num)
+
+. 
+. * Keep a well-connected sample: horse-levels and riders seen 2+ times,
+. * judges with 50+ scores (repeat until nothing else drops)
+. forvalues pass = 1/5 {
+  2.     bysort horse_level: gen long n_h = _N
+  3.     keep if n_h >= 2
+  4.     bysort rider_id: gen long n_r = _N
+  5.     keep if n_r >= 2
+  6.     bysort judge_id: gen long n_j = _N
+  7.     keep if n_j >= 50
+  8.     drop n_h n_r n_j
+  9. }
+(9,211 observations deleted)
+(272 observations deleted)
+(2,225 observations deleted)
+(212 observations deleted)
+(6 observations deleted)
+(0 observations deleted)
+(1 observation deleted)
+(0 observations deleted)
+(0 observations deleted)
+(0 observations deleted)
+(0 observations deleted)
+(0 observations deleted)
+(0 observations deleted)
+(0 observations deleted)
+(0 observations deleted)
+
+. count
+  319,503
+
+. 
+. * R-squared with each combination of horse (H), rider (R), judge (J)
+. foreach model in H R J HR HJ RJ HRJ {
+  2.     local fe ""
+  3.     if strpos("`model'", "H") local fe "`fe' horse_level"
+  4.     if strpos("`model'", "R") local fe "`fe' rider_id"
+  5.     if strpos("`model'", "J") local fe "`fe' judge_id"
+  6.     quietly reghdfe score_dm, absorb(`fe')
+  7.     scalar R2_`model' = e(r2)
+  8. }
+
+. 
+. scalar share_hr    = (R2_HR + (R2_HRJ - R2_J)) / 2
+
+. scalar share_judge = (R2_J + (R2_HRJ - R2_HR)) / 2
+
+. scalar share_ride  = 1 - R2_HRJ
+
+. scalar share_horse = R2_H/3 + (R2_HR - R2_R)/6 + (R2_HJ - R2_J)/6 + (R2_HRJ - R2_RJ)/3
+
+. 
+. display as result "Horse + rider:  " %5.1f 100*share_hr    "%"
+Horse + rider:   60.2%
+
+. display as result "Judge:          " %5.1f 100*share_judge "%"
+Judge:            2.7%
+
+. display as result "The ride:       " %5.1f 100*share_ride  "%"
+The ride:        37.1%
+
+. display as result "(Horse alone:   " %5.1f 100*share_horse "%)"
+(Horse alone:    41.0%)
+
+. 
+. * Breed's slice = how much of the horse part lines up with breed group
+. quietly reghdfe score_dm, absorb(fe_horse=horse_level fe_rider=rider_id fe_judge=judge_i
+> d)
+
+. quietly regress fe_horse i.breed_grp if !missing(breed_grp)
+
+. display as result "Breed:          " %5.1f 100*e(r2)*share_horse "%"
+Breed:            1.3%
+
+. 
+. 
+. * ---- 2.6  Appendix regressions ----------------------------------------------------
+. * Source A shows only (they list horse age, sex and judge rank).
+. * Four columns: no fixed effects, same judge, same rider + judge, same horse + judge.
+. * Reference groups: warmblood, Open, gelding, S judge, Region 2.
+. * Stars: * .05  ** .01  *** .001
+. * Expect (no FE): dressage-type -1.51, crosses -1.84, non-traditional -2.38,
+. *                 AA -0.81, Jr -0.50, R judge 0.00, r judge +0.25, FEI 4*/5* +0.21
+. 
+. use "$out/all.dta", clear
+
+. keep if source == "A" & !missing(breed_grp)
+(52,036 observations deleted)
+
+. 
+. * Recompute level-year averages on this sample
+. drop level_year_mean score_dm
+
+. bysort year level_num: egen double level_year_mean = mean(score)
+
+. gen double y = score - level_year_mean
+
+. 
+. keep if inrange(age, 3, 30)
+(28,412 observations deleted)
+
+. keep if !missing(rider_type, jrank, sex, region) & jrank != 5
+(63,835 observations deleted)
+
+. 
+. summarize age, meanonly
+
+. gen double age_c  = age - r(mean)
+
+. gen double age_c2 = age_c^2 / 100
+
+. gen byte two_plus_judges = num_judges >= 2
+
+. 
+. local covars "ib1.breed_grp ib1.rider_type age_c age_c2 ib1.sex ib1.jrank two_plus_judge
+> s ib2.region"
+
+. 
+. eststo clear
+
+. 
+. * (1) No fixed effects
+. eststo no_fe: reghdfe y `covars', noabsorb vce(cluster rider_id)
+(MWFE estimator converged in 1 iterations)
+
+HDFE Linear regression                            Number of obs   =    187,147
+Absorbing 1 HDFE group                            F(  19,   8190) =     158.86
+Statistics robust to heteroskedasticity           Prob > F        =     0.0000
+                                                  R-squared       =     0.1135
+                                                  Adj R-squared   =     0.1134
+                                                  Within R-sq.    =     0.1135
+Number of clusters (rider_id) =      8,191        Root MSE        =     4.4922
+
+                               (Std. Err. adjusted for 8,191 clusters in rider_id)
+----------------------------------------------------------------------------------
+                 |               Robust
+               y |      Coef.   Std. Err.      t    P>|t|     [95% Conf. Interval]
+-----------------+----------------------------------------------------------------
+       breed_grp |
+  Dressage-type  |  -1.511569   .0801623   -18.86   0.000    -1.668708   -1.354431
+Non-traditional  |  -2.377373   .0853146   -27.87   0.000    -2.544611   -2.210135
+Crosses & other  |  -1.843679    .079778   -23.11   0.000    -2.000064   -1.687294
+                 |
+      rider_type |
+             AA  |  -.8052725   .0946395    -8.51   0.000    -.9907899   -.6197552
+          Jr/YR  |  -.4917487    .115083    -4.27   0.000    -.7173406   -.2661568
+                 |
+           age_c |  -.1966395   .0050011   -39.32   0.000    -.2064429   -.1868362
+          age_c2 |  -.0964721   .0702548    -1.37   0.170    -.2341893    .0412451
+                 |
+             sex |
+           Mare  |  -.2213221   .0577021    -3.84   0.000    -.3344327   -.1082114
+       Stallion  |   1.171787   .1473421     7.95   0.000     .8829588    1.460615
+                 |
+           jrank |
+              R  |   .0006457   .0506753     0.01   0.990    -.0986908    .0999822
+              r  |   .2555425   .0763676     3.35   0.001     .1058426    .4052423
+      FEI 4*/5*  |   .2122201   .1340057     1.58   0.113    -.0504651    .4749053
+                 |
+ two_plus_judges |   .7188811   .0566809    12.68   0.000     .6077723      .82999
+                 |
+          region |
+              1  |  -.6168909   .1445083    -4.27   0.000    -.9001639   -.3336179
+              4  |  -.5971419   .1038157    -5.75   0.000    -.8006471   -.3936367
+              5  |  -.7619831   .0939278    -8.11   0.000    -.9461053   -.5778609
+              6  |   -1.29592   .2075774    -6.24   0.000    -1.702824   -.8890156
+              7  |  -.1095973   .1412036    -0.78   0.438    -.3863921    .1671976
+              8  |  -.5479456   .0939588    -5.83   0.000    -.7321287   -.3637626
+                 |
+           _cons |   1.772182   .1180186    15.02   0.000     1.540836    2.003529
+----------------------------------------------------------------------------------
+
+. 
+. * (2) Same judge
+. eststo judge: reghdfe y `covars', absorb(judge_id) vce(cluster rider_id)
+(dropped 4 singleton observations)
+(MWFE estimator converged in 1 iterations)
+
+HDFE Linear regression                            Number of obs   =    187,143
+Absorbing 1 HDFE group                            F(  19,   8190) =     187.54
+Statistics robust to heteroskedasticity           Prob > F        =     0.0000
+                                                  R-squared       =     0.1523
+                                                  Adj R-squared   =     0.1507
+                                                  Within R-sq.    =     0.1194
+Number of clusters (rider_id) =      8,191        Root MSE        =     4.3968
+
+                               (Std. Err. adjusted for 8,191 clusters in rider_id)
+----------------------------------------------------------------------------------
+                 |               Robust
+               y |      Coef.   Std. Err.      t    P>|t|     [95% Conf. Interval]
+-----------------+----------------------------------------------------------------
+       breed_grp |
+  Dressage-type  |  -1.447648   .0779435   -18.57   0.000    -1.600437   -1.294859
+Non-traditional  |   -2.35048   .0829902   -28.32   0.000    -2.513161   -2.187798
+Crosses & other  |  -1.798936    .077591   -23.18   0.000    -1.951034   -1.646838
+                 |
+      rider_type |
+             AA  |  -.8032493   .0923004    -8.70   0.000    -.9841814   -.6223172
+          Jr/YR  |  -.5068206   .1102897    -4.60   0.000    -.7230163   -.2906248
+                 |
+           age_c |  -.2172998   .0050082   -43.39   0.000    -.2271172   -.2074825
+          age_c2 |  -.0094176   .0678224    -0.14   0.890    -.1423667    .1235316
+                 |
+             sex |
+           Mare  |  -.2282602      .0562    -4.06   0.000    -.3384265   -.1180939
+       Stallion  |   1.070493   .1434742     7.46   0.000     .7892471    1.351739
+                 |
+           jrank |
+              R  |   1.237616   .0975417    12.69   0.000     1.046409    1.428822
+              r  |   2.150921   .1623753    13.25   0.000     1.832624    2.469218
+      FEI 4*/5*  |    .139063   .1221498     1.14   0.255    -.1003816    .3785076
+                 |
+ two_plus_judges |   .8484489   .0530508    15.99   0.000     .7444558     .952442
+                 |
+          region |
+              1  |  -.7312285   .1344272    -5.44   0.000      -.99474    -.467717
+              4  |  -.3590467   .1011434    -3.55   0.000    -.5573135     -.16078
+              5  |  -.6315294   .0897617    -7.04   0.000    -.8074851   -.4555736
+              6  |  -1.059699   .2064311    -5.13   0.000    -1.464356   -.6550411
+              7  |  -.1567414   .1302363    -1.20   0.229    -.4120376    .0985549
+              8  |    -.39771   .0883626    -4.50   0.000    -.5709231   -.2244969
+                 |
+           _cons |   1.367607   .1133855    12.06   0.000     1.145343    1.589872
+----------------------------------------------------------------------------------
+
+Absorbed degrees of freedom:
+-----------------------------------------------------+
+ Absorbed FE | Categories  - Redundant  = Num. Coefs |
+-------------+---------------------------------------|
+    judge_id |       339           0         339     |
+-----------------------------------------------------+
+
+. 
+. * (3) Same rider + same judge (riders with 2+ scores; rider type drops out)
+. bysort rider_id: gen long n_rider = _N
+
+. eststo rider_judge: reghdfe y ib1.breed_grp age_c age_c2 ib1.sex ib1.jrank  ///
+>     two_plus_judges ib2.region if n_rider >= 2,                             ///
+>     absorb(rider_id judge_id) vce(cluster rider_id)
+(dropped 4 singleton observations)
+(MWFE estimator converged in 12 iterations)
+
+HDFE Linear regression                            Number of obs   =    186,930
+Absorbing 2 HDFE groups                           F(  17,   7977) =     141.41
+Statistics robust to heteroskedasticity           Prob > F        =     0.0000
+                                                  R-squared       =     0.3515
+                                                  Adj R-squared   =     0.3213
+                                                  Within R-sq.    =     0.0695
+Number of clusters (rider_id) =      7,978        Root MSE        =     3.9294
+
+                               (Std. Err. adjusted for 7,978 clusters in rider_id)
+----------------------------------------------------------------------------------
+                 |               Robust
+               y |      Coef.   Std. Err.      t    P>|t|     [95% Conf. Interval]
+-----------------+----------------------------------------------------------------
+       breed_grp |
+  Dressage-type  |  -1.272148   .0804687   -15.81   0.000    -1.429887   -1.114408
+Non-traditional  |  -2.054131   .0877722   -23.40   0.000    -2.226187   -1.882075
+Crosses & other  |  -1.558297   .0784136   -19.87   0.000    -1.712008   -1.404586
+                 |
+           age_c |  -.1928237   .0050586   -38.12   0.000    -.2027399   -.1829075
+          age_c2 |   .1283331   .0717227     1.79   0.074    -.0122621    .2689283
+                 |
+             sex |
+           Mare  |  -.1863312   .0527468    -3.53   0.000    -.2897288   -.0829336
+       Stallion  |    .554137   .1382075     4.01   0.000     .2832143    .8250598
+                 |
+           jrank |
+              R  |   1.095644   .0798335    13.72   0.000     .9391492    1.252138
+              r  |   1.943307   .1354698    14.34   0.000     1.677751    2.208864
+      FEI 4*/5*  |   .6308643    .100499     6.28   0.000     .4338599    .8278687
+                 |
+ two_plus_judges |   .0801587   .0456547     1.76   0.079    -.0093365     .169654
+                 |
+          region |
+              1  |     .07304   .1715705     0.43   0.670    -.2632831     .409363
+              4  |   .0519313   .1057452     0.49   0.623     -.155357    .2592195
+              5  |  -.2584667   .0934335    -2.77   0.006    -.4416208   -.0753126
+              6  |  -.7468503   .1990965    -3.75   0.000    -1.137131   -.3565692
+              7  |  -.0541601   .1405473    -0.39   0.700    -.3296696    .2213494
+              8  |  -.0900318   .0910405    -0.99   0.323    -.2684949    .0884313
+                 |
+           _cons |   .6736204   .0790496     8.52   0.000     .5186626    .8285782
+----------------------------------------------------------------------------------
+
+Absorbed degrees of freedom:
+-----------------------------------------------------+
+ Absorbed FE | Categories  - Redundant  = Num. Coefs |
+-------------+---------------------------------------|
+    rider_id |      7978        7978           0    *|
+    judge_id |       339           1         338     |
+-----------------------------------------------------+
+* = FE nested within cluster; treated as redundant for DoF computation
+
+. 
+. * (4) Same horse + same judge (horses with 2+ scores; breed and sex drop out)
+. bysort horse_id: gen long n_horse = _N
+
+. eststo horse_judge: reghdfe y ib1.rider_type 4.jrank two_plus_judges        ///
+>     if n_horse >= 2, absorb(horse_id judge_id) vce(cluster horse_id)
+(dropped 4 singleton observations)
+(MWFE estimator converged in 13 iterations)
+
+HDFE Linear regression                            Number of obs   =    186,123
+Absorbing 2 HDFE groups                           F(   4,  14735) =      22.65
+Statistics robust to heteroskedasticity           Prob > F        =     0.0000
+                                                  R-squared       =     0.3923
+                                                  Adj R-squared   =     0.3387
+                                                  Within R-sq.    =     0.0027
+Number of clusters (horse_id) =     14,736        Root MSE        =     3.8749
+
+                             (Std. Err. adjusted for 14,736 clusters in horse_id)
+---------------------------------------------------------------------------------
+                |               Robust
+              y |      Coef.   Std. Err.      t    P>|t|     [95% Conf. Interval]
+----------------+----------------------------------------------------------------
+     rider_type |
+            AA  |  -.8622136   .0989192    -8.72   0.000    -1.056108   -.6683196
+         Jr/YR  |  -.7386459   .1057037    -6.99   0.000    -.9458383   -.5314534
+                |
+          jrank |
+     FEI 4*/5*  |   .2812103   .0890339     3.16   0.002     .1066927    .4557279
+two_plus_judges |   .0466156   .0430035     1.08   0.278    -.0376766    .1309078
+          _cons |   .8136805   .0737656    11.03   0.000     .6690906    .9582704
+---------------------------------------------------------------------------------
+
+Absorbed degrees of freedom:
+-----------------------------------------------------+
+ Absorbed FE | Categories  - Redundant  = Num. Coefs |
+-------------+---------------------------------------|
+    horse_id |     14736       14736           0    *|
+    judge_id |       339           1         338     |
+-----------------------------------------------------+
+* = FE nested within cluster; treated as redundant for DoF computation
+
+. 
+. * Show the table, then save it quietly (so the file path isn't printed)
+. * Base groups (warmblood, Open, gelding, S judge) are 0 by definition, so they're hidden
+> .
+. local tabopts b(2) se(2) star(* .05 ** .01 *** .001) drop(*region* _cons, relax) ///
+>     nobaselevels label varwidth(20)                                             ///
+>     coeflabels(age_c "Horse age" age_c2 "Horse age sq. (/100)"                 ///
+>                two_plus_judges "2+ judges")                                     ///
+>     mtitles("No FE" "Judge FE" "Rider+Judge FE" "Horse+Judge FE")               ///
+>     note("Each row is the gap vs. its reference group: warmblood, Open rider, gelding, S
+>  judge, Region 2.")
+
+. esttab no_fe judge rider_judge horse_judge, `tabopts'
+
+------------------------------------------------------------------------------------
+                              (1)             (2)             (3)             (4)   
+                            No FE        Judge FE    Rider+Judg~E    Horse+Judg~E   
+------------------------------------------------------------------------------------
+Dressage-type               -1.51***        -1.45***        -1.27***                
+                           (0.08)          (0.08)          (0.08)                   
+
+Non-traditional             -2.38***        -2.35***        -2.05***                
+                           (0.09)          (0.08)          (0.09)                   
+
+Crosses & other             -1.84***        -1.80***        -1.56***                
+                           (0.08)          (0.08)          (0.08)                   
+
+AA                          -0.81***        -0.80***                        -0.86***
+                           (0.09)          (0.09)                          (0.10)   
+
+Jr/YR                       -0.49***        -0.51***                        -0.74***
+                           (0.12)          (0.11)                          (0.11)   
+
+Horse age                   -0.20***        -0.22***        -0.19***                
+                           (0.01)          (0.01)          (0.01)                   
+
+Horse age sq. (/100)        -0.10           -0.01            0.13                   
+                           (0.07)          (0.07)          (0.07)                   
+
+Mare                        -0.22***        -0.23***        -0.19***                
+                           (0.06)          (0.06)          (0.05)                   
+
+Stallion                     1.17***         1.07***         0.55***                
+                           (0.15)          (0.14)          (0.14)                   
+
+R                            0.00            1.24***         1.10***                
+                           (0.05)          (0.10)          (0.08)                   
+
+r                            0.26***         2.15***         1.94***                
+                           (0.08)          (0.16)          (0.14)                   
+
+FEI 4*/5*                    0.21            0.14            0.63***         0.28** 
+                           (0.13)          (0.12)          (0.10)          (0.09)   
+
+2+ judges                    0.72***         0.85***         0.08            0.05   
+                           (0.06)          (0.05)          (0.05)          (0.04)   
+------------------------------------------------------------------------------------
+Observations               187147          187143          186930          186123   
+------------------------------------------------------------------------------------
+Each row is the gap vs. its reference group: warmblood, Open rider, gelding, S judge, Regi
+> on 2.
+* p<.05, ** p<.01, *** p<.001
+
+. quietly esttab no_fe judge rider_judge horse_judge using "$out/appendix_fe.csv", ///
+>     replace `tabopts'
+
+.  
+. log close
+      name:  <unnamed>
+       log:  D:/datadrivendressage/data/output/judges_full.log
+  log type:  text
+ closed on:  16 Dec 2026, 15:38:02
+------------------------------------------------------------------------------------------
