@@ -18,3 +18,4 @@ These analyses are independent and are not affiliated with USDF or USEF. Raw sho
 | 2026-12-16 | [The MER's non-warmblood tax: does your horse's breed matter?](https://datadrivendressage.substack.com/p/the-mers-non-warmblood-tax-does-your) | [2026-12-14_to_2026-12-16_earlier-posts](posts/2026-12-14_to_2026-12-16_earlier-posts) |
 | 2026-12-16 | [Does the judge matter?](https://datadrivendressage.substack.com/p/does-the-judge-matter) | [2026-12-16-2_does-the-judge-matter](posts/2026-12-16-2_does-the-judge-matter) |
 | 2026-12-17 | [Does the New MER mean you just buy a fancy warmblood?](https://datadrivendressage.substack.com/p/does-the-new-mer-mean-you-just-buy) | [2026-12-17_buy-the-warmblood](posts/2026-12-17_buy-the-warmblood) |
+| 2026-12-17 | What happens right after riders move up? (link coming) | [2026-12-17-2_moving-up](posts/2026-12-17-2_moving-up) |
