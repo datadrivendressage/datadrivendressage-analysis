@@ -17,6 +17,7 @@ Each post has its own folder, named by publish date. Inside is the Stata do-file
 | 2026-12-16 | [Does the judge matter?](https://datadrivendressage.substack.com/p/does-the-judge-matter) | [2026-12-16-2_does-the-judge-matter](posts/2026-12-16-2_does-the-judge-matter) |
 | 2026-12-17 | [Does the New MER mean you just buy a fancy warmblood?](https://datadrivendressage.substack.com/p/does-the-new-mer-mean-you-just-buy) | [2026-12-17_buy-the-warmblood](posts/2026-12-17_buy-the-warmblood) |
 | 2026-12-17 | [Preventing the “Dressage Disaster”: Does Meeting the MER Mean You're Ready to Move Up?](https://datadrivendressage.substack.com/p/preventing-the-dressage-disaster) | [2026-12-17-2_moving-up](posts/2026-12-17-2_moving-up) |
+| 2026-12-17 | Where are the show deserts? (link to come) | [2026-12-17-3_show-deserts](posts/2026-12-17-3_show-deserts) |
 
 ## Disclaimer
 
