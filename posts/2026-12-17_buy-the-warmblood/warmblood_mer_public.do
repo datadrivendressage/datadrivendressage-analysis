@@ -553,7 +553,7 @@ tabstat breed_known, by(src) stat(mean n) format(%4.2f)
 
 * ---- A.1  How often each breed group reaches 63% -----------------------------------
 * Expect (tests / share 63%+ / median): warmblood 27,775 / .55 / 63.6,
-*   pony/Iberian/Friesian 6,927 / .44 / 62.4, cross 4,860 / .37 / 61.5,
+*   pony/Iberian/Friesian 6,927 / .44 / 62.4, cross 4,862 / .37 / 61.5,
 *   TB/QH etc. 3,908 / .26 / 60.6
 
 tabstat pass pct, by(breed_grp) stat(n mean p50) format(%9.3f) nototal
@@ -592,7 +592,7 @@ restore
 
 * ---- A.2b  All riders (not just riders who switched breeds) ------------------------
 * Same model without rider FE, on every MER test with a known breed.
-* Expect: 43,469 tests, 6,997 riders; vs. warmblood: pony etc. -1.23,
+* Expect: 43,471 tests, 6,998 riders; vs. warmblood: pony etc. -1.23,
 *         TB/QH -3.06 [-3.39, -2.72], cross -2.00
 *   -> about 40% of the raw TB/QH gap is the rider (1 - 1.91/3.06 = 38%)
 
@@ -604,9 +604,9 @@ reghdfe pct ib1.breed_grp, absorb(ly) vce(cluster rider_n)
 
 
 * ---- A.3  Does the gap hold up? -------------------------------------------------------
-* Expect (TB/QH vs. warmblood): main -1.90; breed on the record only (s1) -1.90;
-*   + horse age -1.93; rider-by-year FE -1.53 [-2.24, -0.82]; Second -2.10,
-*   Third -2.14, Fourth -0.72; AA classes -2.81 (54 riders); Open -1.35
+* Expect (TB/QH vs. warmblood): main -1.91; breed on the record only (s1) -1.90;
+*   + horse age -1.93; rider-by-year FE -1.51 [-2.21, -0.80]; Second -2.13,
+*   Third -2.25, Fourth -0.96 (not significant); AA classes -2.87 (65 riders); Open -1.49
 
 use "$data/mer_rides.dta", clear
 keep if !missing(breed_grp) & rk != ""
@@ -656,12 +656,12 @@ gapfe `"dv == "Open""'  "rider_n ly" "Open classes only"
 * score within 7 days) is kept once, preferring the show-results row.
 * Level FE here = level x test x year.
 * Expect (TB/QH vs. warmblood; all riders / same rider [95%] / riders who switched):
-*   0 main, MER tests 2013-26:              -2.93 / -1.89 [-2.35, -1.42] / 1,017
-*   1 2019-26 only:                         -2.97 / -1.87 [-2.39, -1.34] /   758
-*   2 all levels and tests:                 -2.90 / -1.76 [-1.97, -1.56] / 3,688
-*   3 medalist files only, MER tests:       -2.31 / -2.35 [-2.79, -1.91] /   865
-*   4 3 sources + medalist, MER tests:      -2.59 / -2.20 [-2.54, -1.85] / 1,708
-*   5 everything (386,515 tests):           -2.76 / -1.87 [-2.06, -1.69] / 4,910
+*   0 main, MER tests 2013-26:              -2.96 / -1.91 [-2.38, -1.45] / 1,040
+*   1 2019-26 only:                         -3.01 / -1.91 [-2.43, -1.39] /   780
+*   2 all levels and tests:                 -2.92 / -1.79 [-1.99, -1.59] / 3,843
+*   3 medalist files only, MER tests:       -2.27 / -2.33 [-2.78, -1.88] /   864
+*   4 3 sources + medalist, MER tests:      -2.58 / -2.20 [-2.54, -1.85] / 1,724
+*   5 everything (390,562 tests):           -2.76 / -1.88 [-2.07, -1.70] / 5,027
 * (Row 0 differs slightly from A.2 because this de-duplication is stricter and
 *  the level FE includes the test number.)
 
@@ -851,8 +851,8 @@ quietly save "$data/km_pairs.dta", replace     // used again in C and D
 
 * ---- B.2  Rides to the MER by breed group ----------------------------------------
 * Expect medians: warmblood 5, pony/Iberian/Friesian 6, cross 10, TB/QH 14 rides
-*   MER by ride 15: warmblood 85%, pony etc 68%, cross 57%, TB/QH 56%
-* (breed group of the pair = breed on its first ride; 13,107 pairs with a known breed)
+*   MER by ride 15: warmblood 85%, pony etc 73%, cross 58%, TB/QH 57%
+* (breed group of the pair = breed on its first ride; 13,108 pairs with a known breed)
 stset time, failure(event)
 sts list, by(breed_grp) at(3 6 10 15) failure
 stci, by(breed_grp) median
@@ -860,7 +860,7 @@ stci, by(breed_grp) median
 
 * ---- B.3  By the rider's average at the level below --------------------------------
 * Expect medians (warmblood vs. TB/QH): 64%+ 4 vs. 9; 62-64% 7 vs. not reached
-*   (36% by ride 15); 60-62% 10 vs. not reached (19% by ride 15)
+*   (37% by ride 15); 60-62% 10 vs. not reached (17% by ride 15)
 
 gen pb = irecode(prior_avg, 60, 62, 64, 100) if !missing(prior_avg)
 label define pb 0 "60 or less" 1 "60-62" 2 "62-64" 3 "64+"
@@ -880,8 +880,8 @@ restore
 *   all riders: median 9.0 months vs. not reached (43% by 36 months)
 *               MER by 6/12/24/36 months: WB .45/.60/.73/.79, TB/QH .12/.19/.33/.43
 *   64%+ at the level below: 3.6 vs. 23.7 months
-*   62-64%: 12.0 months vs. not reached (32% by 36 months)
-*   shows to the MER (all riders): median 4 vs. 11
+*   62-64%: 12.0 months vs. not reached (34% by 36 months)
+*   shows to the MER (all riders): median 4 vs. 9
 *   shows per year at the level (pairs with 3+ shows over 6+ months):
 *               WB 3.7, TB/QH 3.4
 
@@ -916,10 +916,10 @@ tabstat rate, by(breed_grp) stat(median n) format(%4.1f)
 * ---- B.5  Time to the MER at each level, by breed group --------------------------
 * Share of pairs with the MER within 36 months (Kaplan-Meier), by level.
 * Expect (warmblood / pony etc. / cross / TB-QH):
-*   Second .78 / .70 / .61 / .46   (pairs 2,816 / 771 / 693 / 661)
-*   Third  .79 / .73 / .49 / .39   (3,480 / 819 / 498 / 370)
-*   Fourth .81 / .69 / .63 / .37   (1,769 / 382 / 223 / 135)
-* Median months, warmblood: 8.5 / 10.1 / 10.1; median rides TB/QH: 13 / 14 / 15+
+*   Second .79 / .70 / .64 / .46   (pairs 2,923 / 793 / 709 / 672)
+*   Third  .78 / .76 / .49 / .40   (3,621 / 851 / 512 / 378)
+*   Fourth .82 / .70 / .64 / .37   (1,869 / 410 / 226 / 144)
+* Median months, warmblood: 7.8 / 9.9 / 9.5; median rides TB/QH: 13 / 15 / not reached
 
 use "$data/km_pairs.dta", clear
 keep if !missing(breed_grp)
@@ -947,10 +947,10 @@ foreach L in Second Third Fourth {
 * estimate ln(2) x months at risk / MERs earned (drawn dotted in the chart).
 * Lines stop at a level where fewer than 5 pairs earned the MER.
 * Expect (months; * = estimate):
-*   warmblood  8.5 / 10.0 / 10.1 / 9.9 / 6.2 / 11.5 / 13.2   -> GP ~5.8 years
-*   pony etc. 11.9 / 14.4 / 14.0 / 14.7 / 11.0 / 11.9 / 23.9 -> GP ~8.5 years
-*   cross     33.4 / 38.4 / 16.0 / 32.8 / 20.6 / 14.0* / 50.4* -> GP ~17 years
-*   TB/QH     39.3* / 50.7* / 43.8* / 50.3* -> PSG ~15 years; beyond: < 5 MERs
+*   warmblood  7.8 / 9.9 / 9.5 / 9.4 / 6.0 / 11.0 / 12.2    -> GP ~5.5 years
+*   pony etc. 11.3 / 12.9 / 13.4 / 14.5 / 11.0 / 11.9 / 20.3 -> GP ~7.9 years
+*   cross     33.4 / 38.4 / 16.0 / 36.2 / 15.4 / 15.1* / 45.1* -> GP ~16.6 years
+*   TB/QH     38.8* / 48.1* / 44.3* / 50.1* -> PSG ~15 years; beyond: < 5 MERs
 
 use "$data/all_rides.dta", clear
 keep if inrange(pct, 30, 90) & rk != ""
@@ -1281,16 +1281,16 @@ quietly graph export "$figs/chart_time.png", replace width(1920)
 * uses Kaplan-Meier, which does not assume proportional hazards; the TB/QH
 * hazard ratio rises with ride number (see the windows below), so Cox is a check.
 * Expect HR for TB/QH/Arabian (pony etc. / cross in brackets):
-*   1 breed only                                 0.26   (0.67 / 0.44)
-*   2 stratified by level                        0.26   (0.67 / 0.45)
+*   1 breed only                                 0.26   (0.68 / 0.44)
+*   2 stratified by level                        0.26   (0.68 / 0.45)
 *   3 + rider's avg at level below, by level x start year
-*                                                0.31   (0.82 / 0.58); HR 1.28 per point
-*   4 same rider (stratified by rider)           0.27   (0.77 / 0.56)
-*   5 same rider x level                         0.24   (0.76 / 0.57)
-*   windows (model 1): rides 1-5 0.21, 6-10 0.41, 11-20 0.71
-*   pairs 12,617 (MERs 2,601); model 3: 9,197; models 4-5: 3,792
+*                                                0.32   (0.83 / 0.59); HR 1.28 per point
+*   4 same rider (stratified by rider)           0.27   (0.74 / 0.59)
+*   5 same rider x level                         0.25   (0.74 / 0.58)
+*   windows (model 1): rides 1-5 0.22, 6-10 0.38, 11-20 0.64
+*   pairs 13,108 (MERs 2,779); model 3: 9,488; models 4-5: 3,912
 * Intervals here are clustered by rider, so a bit wider than model-based ones.
-* Only 13 TB/QH pairs were still at risk at ride 14 (see B.2's sts list).
+* Only 14 TB/QH pairs were still at risk at ride 14 (see B.2's sts list).
 
 use "$data/km_pairs.dta", clear
 keep if inrange(breed_grp, 1, 4)
@@ -1337,7 +1337,7 @@ sts list if breed_grp == 3, at(8 10 12 14 16)
 * 2 MER tests per show (riders actually averaged 1.44); shows per weekend trip
 * come from the data (program showtrips, top of file).
 * Expect: 1.44 MER tests per show (observed); 2 classes per show (median);
-*   1.19 shows per weekend trip; 1.65 MER tests per trip (observed)
+*   1.19 shows per weekend trip; 1.66 MER tests per trip (observed)
 
 use "$data/all_rides.dta", clear
 keep if inrange(pct, 30, 90) & rk != "" & hk != "" & year >= 2025
@@ -1411,7 +1411,7 @@ display as result "fees per show: " %5.0f FEES "   per MER ride: " %5.0f PER_RID
 *   All riders      5  14   4.5                3.8             \$5.9k   \$11.5k
 *   Scored 64%+     4   9   2.5                2.1             \$3.3k    \$6.4k
 *   Scored 62-64%   7  16+  4.5+               3.8+            \$5.9k+  \$11.5k+
-*   Scored 60-62%  10  16+  (only 19% of TB/QH pairs by ride 15)
+*   Scored 60-62%  10  16+  (only 17% of TB/QH pairs by ride 15)
 
 use "$data/km_pairs.dta", clear
 keep if inlist(breed_grp, 1, 3)
@@ -1466,9 +1466,9 @@ display as result "TB/QH extra cost to PSG: 64%+ " %7.0fc ALLIN_64 "   62-64% at
 
 
 * ---- D.1  How often each breed reaches 63% ---------------------------------------
-* Expect (rides / share 63%+): warmblood 26,993 / .55, Friesian 827 / .48,
-*   Iberian 3,923 / .42, pony/cob 1,963 / .48, cross/other 4,805 / .37,
-*   Morgan 633 / .31, Arabian 711 / .26, QH/Paint/App 873 / .23, TB 1,561 / .25
+* Expect (rides / share 63%+): warmblood 27,774 / .55, Friesian 859 / .48,
+*   Iberian 4,059 / .42, pony/cob 2,005 / .48, cross/other 4,862 / .37,
+*   Morgan 646 / .31, Arabian 729 / .26, QH/Paint/App 882 / .23, TB 1,576 / .25
 use "$data/mer_rides.dta", clear
 keep if rk != ""
 finenum
@@ -1478,9 +1478,9 @@ tabstat pass pct if !missing(fine_n), by(fine_n) stat(n mean p50) format(%9.3f) 
 
 * ---- D.2  Same-rider gap by detailed breed ----------------------------------------
 * Riders with 2+ detailed breeds; rider FE + level-by-year FE; clustered by rider.
-* Expect (vs. warmblood): Friesian -0.58 [-1.24, 0.07], Iberian -1.01,
-*   pony/cob -0.97, cross -0.83, Morgan -1.84, Arabian -1.49,
-*   QH/Paint/App -2.64 [-3.56, -1.72], TB -1.73 [-2.46, -1.01]
+* Expect (vs. warmblood): Friesian -0.62 [-1.28, 0.05], Iberian -1.04,
+*   pony/cob -0.99, cross -0.81, Morgan -1.87, Arabian -1.45,
+*   QH/Paint/App -2.68 [-3.59, -1.76], TB -1.76 [-2.49, -1.04]
 * QH vs. TB: the intervals overlap; the test below should not reject.
 keep if !missing(fine_n)
 bysort rk fine_n: gen byte _t = _n == 1
@@ -1498,8 +1498,8 @@ else {
 test 8.fine_n = 9.fine_n      // QH vs TB: not significantly different
 
 * All riders by detailed breed (no rider FE).
-* Expect: Friesian -0.78, Iberian -1.43, pony/cob -0.93, cross -1.98, Morgan -2.35,
-*   Arabian -3.39, QH/Paint/App -3.21, TB -3.16
+* Expect: Friesian -0.79, Iberian -1.45, pony/cob -0.95, cross -2.00, Morgan -2.36,
+*   Arabian -3.44, QH/Paint/App -3.24, TB -3.18
 use "$data/mer_rides.dta", clear
 keep if rk != ""
 finenum
@@ -1640,15 +1640,17 @@ quietly graph export "$figs/chart_money.png", replace width(1920)
 * Costs: (TB/QH median - warmblood median) x cost per MER ride (C.3) x 3 levels;
 * a median not reached by ride 15 counts as 16 (a lower bound).
 * Expect (median MER rides WB vs. TB/QH; months WB vs. TB/QH; extra cost to PSG):
-*   show results, pairs:   all 5 vs 14; 9.7 vs 36+ months (42% by 36); \$11.5k
+*   show results, pairs:   all 5 vs 13; 9.6 vs 36+ months (42% by 36); \$10.2k
 *                          64%+ 4 vs 10; 62-64% 6 vs 15+; 60-62% 9 vs 15+
-*   show results, riders:  all 5 vs 12; 14.0 vs 36+ months (44% by 36); \$9.0k
-*                          64%+ 4 vs 8 (\$5.1k); 62-64% 6 vs 15+ (>= \$12.8k);
+*                          (13, not B.2's 14: this uses A.4's stricter de-duplication)
+*   show results, riders:  all 5 vs 12; 13.8 vs 36+ months (42% by 36); \$9.0k
+*                          64%+ 4 vs 8 (\$5.1k); 62-64% 6 vs 8 (\$2.6k);
 *                          60-62% 8 vs 15+
 *   + medalist files, pairs:  all 5 vs 11 (\$7.7k); 64%+ 4 vs 7; 62-64% 6 vs 11
 *   + medalist files, riders: all 6 vs 10 (\$5.1k); 11.5 vs 25.6 months;
-*                          64%+ 4 vs 7; 62-64% 6 vs 11; 60-62% 10 vs 12
-*   25% of riders switched horses at a level before the MER (or their last ride).
+*                          64%+ 4 vs 7; 62-64% 7 vs 10; 60-62% 10 vs 12
+*   16% of riders switched horses at a level before the MER (or their last ride);
+*   24% once the medalist files are added.
 * Medalist files over-represent riders who succeeded, so those rows are optimistic.
 
 use "$data/expanded_3src.dta", clear
@@ -1748,7 +1750,7 @@ kmunit "rk xlev"    "1"                 "+ medalist files, riders (any horse)" M
 * ---- Appendix chart: what if we follow the rider? (chart_appendix.png) ---------
 * Median MER rides at a level, warmblood vs. TB/QH/Arabian, for three ways of
 * counting; extra show cost to PSG = extra rides x C.3 per MER ride x 3 levels.
-* Expect: horse-rider pair (the post) 5 vs 14, +\$12k; rider on any horse 5 vs 12,
+* Expect: horse-rider pair 5 vs 13, +\$10k; rider on any horse 5 vs 12,
 *   +\$9k; rider + medal riders' records 6 vs 10, +\$5k.
 *   Takeaway: "Let riders switch horses and the gap shrinks. It doesn't close."
 
