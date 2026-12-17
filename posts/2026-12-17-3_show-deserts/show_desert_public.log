@@ -1,0 +1,2780 @@
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+      name:  <unnamed>
+       log:  <output folder>/show_desert.log
+  log type:  text
+ opened on:  17 Dec 2026, 17:14:58
+
+. 
+. * Chart look (same as the other posts)
+. global BG    "246 243 235"
+
+. global INK   "36 43 38"
+
+. global GREY  "108 111 105"
+
+. global GRID  "235 229 216"
+
+. global RULE  "227 221 208"
+
+. global BORDER "214 207 191"
+
+. global GREEN "67 136 97"
+
+. global TERRA "179 94 58"
+
+. global SAND  "223 205 150"
+
+. global GOLD  "178 140 69"
+
+. global SRC   "Publicly posted results from recognized shows, Oct 2025-Sep 2026 season."
+
+. global GFRAME `"graphregion(color("$BG") margin(l=2 r=4 t=3 b=2)) plotregion(color("$BG") lcolor(none)) legend(off)"'
+
+. capture graph set window fontface "Inter"
+
+. 
+. 
+. /******************************************************************************
+>   S  THE SHOW DESERT: HOW FAR, AND WHAT DOES THE DRIVE COST?
+> ******************************************************************************/
+. * Every lower-48 county center x every show weekend on the season's calendar
+. * (open shows; breed-restricted shows are in F). For each county:
+. *   near    miles to the nearest show weekend
+. *   w100    show weekends within 100 miles ("drivable", about a 2-hour haul)
+. *   w150    show weekends within 150 miles
+. *   cost4   travel for a season of $NSHOWS show weekends at the $NSHOWS nearest
+. *           ($PERMILE a mile round trip, + $HOTEL if over $HOTELMI miles)
+. 
+. capture program drop showdesert
+
+. program define showdesert
+  1.     args evfile outfile
+  2.     use "`evfile'", clear
+  3.     drop if inlist(state, "AK", "HI")
+  4.     keep event lat lon
+  5.     rename (lat lon) (elat elon)
+  6.     tempfile evs
+  7.     quietly save `evs'
+  8.     use "$data/counties.dta", clear
+  9.         cross using `evs'
+ 10.     gen double miles = 3958.8 * 2 * asin(sqrt( sin((elat - lat) * _pi / 360)^2 +       ///
+>         cos(lat * _pi / 180) * cos(elat * _pi / 180) * sin((elon - lon) * _pi / 360)^2 ))
+ 11.     gen double cost = 2 * miles * $PERMILE + cond(miles > $HOTELMI, $HOTEL, 0)
+ 12.     bysort cid (miles): gen int k = _n
+ 13.     gen double c4 = cost if k <= $NSHOWS
+ 14.     gen byte w100 = miles <= 100
+ 15.     gen byte w150 = miles <= 150
+ 16.     collapse (min) near = miles (sum) w100 w150 cost4 = c4, by(cid state county lat lon)
+ 17.     quietly save "`outfile'", replace
+ 18. end
+
+. 
+. * ---- S.1  Miles and travel cost by county ---------------------------------------
+. * Expect (3,107 counties): nearest show median 72 miles; within 50 miles 33%;
+. *   over 150 miles 14.5%; over 250 miles 4%; no show weekend within 100 miles 32%
+. *   travel for a 4-show season: median about $1,770; under $500 27%;
+. *   $500-2,000 33%; over $2,000 40%
+. *   Montana: median county 121 miles, about $3,030; North Dakota 356 miles
+. *   Show weekends within 100 miles (489 in the lower 48): 4+ 47%; 1-3 21%;
+. *   none 32%; state medians FL 28, NJ 43, MT/ND/SD/KS/NE/WY/NM/NV/AR/LA/MI 0.
+. *   Within 150 miles: none 14.5%, 1-3 14.5%
+. showdesert "$data/events.dta" "$data/counties_show.dta"
+(8 observations deleted)
+(1,506,895 missing values generated)
+
+. use "$data/counties_show.dta", clear
+
+. count
+  3,107
+
+. summarize near, detail
+
+                         (min) miles
+-------------------------------------------------------------
+      Percentiles      Smallest
+ 1%     3.357871              0
+ 5%     15.03476              0
+10%     21.64976              0       Obs               3,107
+25%     40.28855              0       Sum of Wgt.       3,107
+
+50%     71.58645                      Mean           89.20588
+                        Largest       Std. Dev.      70.62674
+75%     114.1002       440.1928
+90%     180.1384       444.7049       Variance       4988.137
+95%     232.6865       455.1981       Skewness       1.784428
+99%     355.5805       459.3711       Kurtosis       7.107029
+
+. foreach c in "near <= 50" "near > 150" "near > 250" "w100 == 0" "w100 >= 1 & w100 <= 3" "w100 >= 4" "w150 == 0" "w150 >= 1 & w150 <= 3" "cost4 < 500" "cost4 >= 500 & cost4 <= 2000" "cost4 > 2000" {
+  2.     quietly count if `c'
+  3.     display as result "`c': " %5.3f r(N) / _N
+  4. }
+near <= 50: 0.330
+near > 150: 0.145
+near > 250: 0.040
+w100 == 0: 0.320
+w100 >= 1 & w100 <= 3: 0.208
+w100 >= 4: 0.472
+w150 == 0: 0.145
+w150 >= 1 & w150 <= 3: 0.145
+cost4 < 500: 0.274
+cost4 >= 500 & cost4 <= 2000: 0.330
+cost4 > 2000: 0.396
+
+. summarize cost4, detail
+
+                          (sum) c4
+-------------------------------------------------------------
+      Percentiles      Smallest
+ 1%     75.33574              0
+ 5%     175.7625              0
+10%     252.8924       9.501969       Obs               3,107
+25%      468.188       12.91809       Sum of Wgt.       3,107
+
+50%     1772.349                      Mean            1552.41
+                        Largest       Std. Dev.      1058.518
+75%     2255.363       5051.313
+90%     2867.352       5098.808       Variance        1120460
+95%     3332.719       5099.558       Skewness       .3721555
+99%     4381.461       5180.378       Kurtosis       2.501263
+
+. * by state, most expensive first
+. preserve
+
+.     collapse (median) near w100 cost4 (count) counties = cid, by(state)
+
+.     gsort -cost4
+
+.     format near cost4 %6.0f
+
+.     list in 1/12, noobs clean
+
+    state   near   w100   cost4   counties  
+       ND    356      0    4134         53  
+       SD    234      0    3202         66  
+       MT    121      0    3027         56  
+       NM    130      0    2907         33  
+       NE    128      0    2695         93  
+       WY    157      0    2641         23  
+       KS    144      0    2466        105  
+       LA    113      0    2286         64  
+       AR    127      0    2273         75  
+       NV    104      0    2231         17  
+       MI    114      0    2153         83  
+       IA     86      2    2067         99  
+
+. restore
+
+. 
+. * ---- S.2  Riders (worst case: spread evenly over their state's counties) --------
+. * Expect: 4+ show weekends within 100 miles 66%; none 19%;
+. *   within 50 miles of a show 50%; travel under $500 46%;
+. *   travel over $2,000 24% (an upper bound: riders cluster near show towns)
+. merge m:1 state using "$data/awards_state.dta", keep(master match) nogen
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                             0
+    matched                             3,107  
+    -----------------------------------------
+
+. replace awards = 0 if missing(awards)
+(0 real changes made)
+
+. bysort state: gen double w = awards / _N
+
+. quietly summarize w
+
+. replace w = w / r(sum)
+(3,107 real changes made)
+
+. foreach c in "w100 >= 4" "w100 == 0" "near <= 50" "cost4 < 500" "cost4 > 2000" {
+  2.     quietly summarize w if `c'
+  3.     display as result "riders, `c': " %5.3f r(sum)
+  4. }
+riders, w100 >= 4: 0.659
+riders, w100 == 0: 0.186
+riders, near <= 50: 0.500
+riders, cost4 < 500: 0.461
+riders, cost4 > 2000: 0.241
+
+. 
+. * ---- S.3  Chart: are you in a show desert? (appendix_travel_cost_map.png) --------------
+. capture program drop albers
+
+. program define albers
+  1.     args x y lon lat
+  2.     local p1 = 29.5 * _pi / 180
+  3.     local p2 = 45.5 * _pi / 180
+  4.     local l0 = 37.5 * _pi / 180
+  5.     local n  = (sin(`p1') + sin(`p2')) / 2
+  6.     local C  = cos(`p1')^2 + 2 * `n' * sin(`p1')
+  7.     local r0 = sqrt(`C' - 2 * `n' * sin(`l0')) / `n'
+  8.     gen double `x' = sqrt(`C' - 2*`n'*sin(`lat'*_pi/180)) / `n' * sin(`n' * (`lon' + 96) * _pi / 180)
+  9.     gen double `y' = `r0' - sqrt(`C' - 2*`n'*sin(`lat'*_pi/180)) / `n' * cos(`n' * (`lon' + 96) * _pi / 180)
+ 10. end
+
+. 
+. use "$data/counties_show.dta", clear
+
+. gen bin = cond(cost4 < 500, 1, cond(cost4 <= 2000, 2, 3))
+
+. forvalues b = 1/3 {
+  2.     quietly count if bin == `b'
+  3.     local pb`b' = round(100 * r(N) / _N)
+  4. }
+
+. append using "$data/outline.dta"
+
+. albers x y lon lat
+(58 missing values generated)
+(58 missing values generated)
+
+. sort segment order
+
+. twoway (scatter y x if bin == 1, msymbol(o) msize(vsmall) mcolor("$GREEN") mlwidth(none))      ///
+>        (scatter y x if bin == 2, msymbol(o) msize(vsmall) mcolor("$SAND") mlwidth(none))       ///
+>        (scatter y x if bin == 3, msymbol(o) msize(vsmall) mcolor("$TERRA") mlwidth(none))      ///
+>        (line y x if !missing(segment), cmissing(n) lcolor("$BORDER") lwidth(vthin)),            ///
+>     aspectratio(0.45) yscale(off range(-0.21 0.25)) xscale(off range(-0.38 0.62)) ylabel(none) xlabel(none) ytitle("") xtitle("") ///
+>     text(0.20 0.40 "{bf:under \$500}" "{it:`pb1'% of counties}", color("$GREEN") place(e) size(small) justification(left)) ///
+>     text(0.12 0.40 "{bf:\$500-2,000}" "{it:`pb2'% of counties}", color("$GOLD") place(e) size(small) justification(left)) ///
+>     text(0.04 0.40 "{bf:over \$2,000}" "{it:`pb3'% of counties}", color("$TERRA") place(e) size(small) justification(left)) ///
+>     text(-0.06 0.40 "{it:Counties aren't riders: most riders}" "{it:live near the cities that host shows.}", color("$GREY") place(e) size(vsmall) justification(left)) ///
+>     title(`"{fontface "Lora":Are you in a show desert?}"', size(vlarge)                       ///
+>           color("$INK") pos(11) justification(left) span)                                   ///
+>     subtitle("Every county in the lower 48, colored by the travel cost of a season of 4 show weekends at the nearest shows", ///
+>           size(medium) color("$GREY") pos(11) justification(left) span)                     ///
+>     note("Travel only (entries not included): \$1 per mile hauling, round trip, plus \$300 for 2 hotel nights when the show is over 75 miles away." ///
+>          "Dot = county center; straight-line miles. Recognized open shows on the Oct 2025-Sep 2026 calendar; breed-restricted shows left out.", ///
+>           size(vsmall) color("$GREY") pos(7) span)                                         ///
+>     caption(`"{fontface "Lora":On the Plains and in the Mountain West, getting to shows can cost more than entering them.}"', ///
+>           size(medium) color("$TERRA") pos(7) span)                                        ///
+>     $GFRAME xsize(12.8) ysize(7.2)
+
+. quietly graph export "$figs/appendix_travel_cost_map.png", replace width(1920)
+
+. 
+. * ---- S.4  Chart: how many shows can you drive to? (1_drivable_shows.png) --------
+. use "$data/counties_show.dta", clear
+
+. gen bin = cond(w100 >= 4, 1, cond(w100 >= 1, 2, 3))
+
+. forvalues b = 1/3 {
+  2.     quietly count if bin == `b'
+  3.     local pb`b' = round(100 * r(N) / _N)
+  4. }
+
+. append using "$data/outline.dta"
+
+. albers x y lon lat
+(58 missing values generated)
+(58 missing values generated)
+
+. sort segment order
+
+. twoway (scatter y x if bin == 1, msymbol(o) msize(vsmall) mcolor("$GREEN") mlwidth(none))      ///
+>        (scatter y x if bin == 2, msymbol(o) msize(vsmall) mcolor("$SAND") mlwidth(none))       ///
+>        (scatter y x if bin == 3, msymbol(o) msize(vsmall) mcolor("$TERRA") mlwidth(none))      ///
+>        (line y x if !missing(segment), cmissing(n) lcolor("$BORDER") lwidth(vthin)),            ///
+>     aspectratio(0.45) yscale(off range(-0.21 0.25)) xscale(off range(-0.38 0.62)) ylabel(none) xlabel(none) ytitle("") xtitle("") ///
+>     text(0.20 0.40 "{bf:4 or more}" "{it:`pb1'% of counties}", color("$GREEN") place(e) size(small) justification(left)) ///
+>     text(0.12 0.40 "{bf:1 to 3}" "{it:`pb2'% of counties}", color("$GOLD") place(e) size(small) justification(left)) ///
+>     text(0.04 0.40 "{bf:none}" "{it:`pb3'% of counties}", color("$TERRA") place(e) size(small) justification(left)) ///
+>     text(-0.06 0.40 "{it:4 show weekends is}" "{it:about a season's worth.}", color("$GREY") place(e) size(vsmall) justification(left)) ///
+>     title(`"{fontface "Lora":How many shows can you drive to?}"', size(vlarge)                ///
+>           color("$INK") pos(11) justification(left) span)                                   ///
+>     subtitle("Every county in the lower 48, colored by the number of recognized show weekends within 100 miles (about a 2-hour haul)", ///
+>           size(medium) color("$GREY") pos(11) justification(left) span)                     ///
+>     note("100 straight-line miles is about 120 road miles, or 2 to 2.5 hours with a trailer. Dot = county center." ///
+>          "Recognized open shows on the Oct 2025-Sep 2026 calendar (489 show weekends in the lower 48); breed-restricted shows left out.", ///
+>           size(vsmall) color("$GREY") pos(7) span)                                         ///
+>     caption(`"{fontface "Lora":Half of counties have a season's worth of shows nearby. A third have none.}"', ///
+>           size(medium) color("$TERRA") pos(7) span)                                        ///
+>     $GFRAME xsize(12.8) ysize(7.2)
+
+. quietly graph export "$figs/1_drivable_shows.png", replace width(1920)
+
+. 
+. * ---- S.5  Chart: shows AND miles, stacked (1_shows_and_miles.png) ---------
+. *   Top map: show weekends within 100 miles (as S.4). Bottom map: miles to the
+. *   nearest show weekend. The bottom map is the same counties moved 0.55 down.
+. *   Expect: within 100 mi 47/21/32%; nearest <50 33%, 50-100 35%, 100-150 18%, >150 14%
+. use "$data/counties_show.dta", clear
+
+. gen bin  = cond(w100 >= 4, 1, cond(w100 >= 1, 2, 3))
+
+. gen mbin = cond(near < 50, 1, cond(near <= 100, 2, cond(near <= 150, 3, 4)))
+
+. forvalues b = 1/3 {
+  2.     quietly count if bin == `b'
+  3.     local pb`b' = round(100 * r(N) / _N)
+  4. }
+
+. forvalues b = 1/4 {
+  2.     quietly count if mbin == `b'
+  3.     local pm`b' = round(100 * r(N) / _N)
+  4. }
+
+. append using "$data/outline.dta"
+
+. albers x y lon lat
+(58 missing values generated)
+(58 missing values generated)
+
+. gen double y2 = y - 0.55
+(58 missing values generated)
+
+. sort segment order
+
+. twoway (scatter y x  if bin == 1,  msymbol(o) msize(vsmall) mcolor("$GREEN") mlwidth(none))     ///
+>        (scatter y x  if bin == 2,  msymbol(o) msize(vsmall) mcolor("$SAND") mlwidth(none))      ///
+>        (scatter y x  if bin == 3,  msymbol(o) msize(vsmall) mcolor("$TERRA") mlwidth(none))     ///
+>        (scatter y2 x if mbin == 1, msymbol(o) msize(vsmall) mcolor("$GREEN") mlwidth(none))     ///
+>        (scatter y2 x if mbin == 2, msymbol(o) msize(vsmall) mcolor("$SAND") mlwidth(none))      ///
+>        (scatter y2 x if mbin == 3, msymbol(o) msize(vsmall) mcolor("$TERRA") mlwidth(none))     ///
+>        (scatter y2 x if mbin == 4, msymbol(o) msize(vsmall) mcolor("110 49 32") mlwidth(none))  ///
+>        (line y x  if !missing(segment), cmissing(n) lcolor("$BORDER") lwidth(vthin))          ///
+>        (line y2 x if !missing(segment), cmissing(n) lcolor("$BORDER") lwidth(vthin)),         ///
+>     aspectratio(0.95) yscale(off range(-0.80 0.30)) xscale(off range(-0.40 0.70)) ylabel(none) xlabel(none) ytitle("") xtitle("") ///
+>     text(0.29 -0.38 "{bf:How many show weekends are within 100 miles?}", color("$INK") place(e) size(medsmall)) ///
+>     text(-0.26 -0.38 "{bf:How far is the nearest show?}", color("$INK") place(e) size(medsmall)) ///
+>     text(0.18 0.45 "{bf:4 or more}" "{it:`pb1'% of counties}", color("$GREEN") place(e) size(small) justification(left)) ///
+>     text(0.10 0.45 "{bf:1 to 3}" "{it:`pb2'% of counties}", color("$GOLD") place(e) size(small) justification(left)) ///
+>     text(0.02 0.45 "{bf:none}" "{it:`pb3'% of counties}", color("$TERRA") place(e) size(small) justification(left)) ///
+>     text(-0.37 0.45 "{bf:under 50 miles}" "{it:`pm1'% of counties}", color("$GREEN") place(e) size(small) justification(left)) ///
+>     text(-0.45 0.45 "{bf:50 to 100 miles}" "{it:`pm2'% of counties}", color("$GOLD") place(e) size(small) justification(left)) ///
+>     text(-0.53 0.45 "{bf:100 to 150 miles}" "{it:`pm3'% of counties}", color("$TERRA") place(e) size(small) justification(left)) ///
+>     text(-0.61 0.45 "{bf:over 150 miles}" "{it:`pm4'% of counties}", color("110 49 32") place(e) size(small) justification(left)) ///
+>     title(`"{fontface "Lora":Are you in a show desert?}"', size(vlarge)                       ///
+>           color("$INK") pos(11) justification(left) span)                                   ///
+>     subtitle("Every county in the lower 48: how many show weekends are within 100 miles, and how far is the nearest one", ///
+>           size(medium) color("$GREY") pos(11) justification(left) span)                     ///
+>     note("Straight-line miles from the county center (about 1/5 shorter than the drive). Recognized open shows on the Oct 2025-Sep 2026 calendar" ///
+>          "(489 show weekends in the lower 48); breed-restricted shows left out. 4 show weekends is about a season's worth.", ///
+>           size(vsmall) color("$GREY") pos(7) span)                                         ///
+>     caption(`"{fontface "Lora":A third of counties have no show within 100 miles, mostly on the Plains and in the West.}"', ///
+>           size(medium) color("$TERRA") pos(7) span)                                        ///
+>     $GFRAME xsize(12.8) ysize(13)
+
+. quietly graph export "$figs/1_shows_and_miles.png", replace width(1920)
+
+. 
+. 
+. /******************************************************************************
+>   A  HOW MANY SHOW WEEKENDS HAVE A PANEL, OR THREE JUDGES?
+> ******************************************************************************/
+. 
+. * ---- A.1  Coverage ------------------------------------------------------------------
+. * Expect: 522 results shows in the season, 513 matched to a show weekend
+. *   (the rest are breed-restricted shows); 497 show weekends on the calendar,
+. *   366 (74%) with posted results
+. 
+. use "$data/shows.dta", clear
+
+. count
+  522
+
+. count if !missing(event)
+  513
+
+. use "$data/events.dta", clear
+
+. merge 1:m event using "$data/shows.dta", keepusing(event) keep(master match)
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                           131
+        from master                       131  (_merge==1)
+        from using                          0  (_merge==2)
+
+    matched                               513  (_merge==3)
+    -----------------------------------------
+
+. gen byte covered = _merge == 3
+
+. drop _merge
+
+. bysort event: keep if _n == 1
+(147 observations deleted)
+
+. count
+  497
+
+. tab covered
+
+    covered |      Freq.     Percent        Cum.
+------------+-----------------------------------
+          0 |        131       26.36       26.36
+          1 |        366       73.64      100.00
+------------+-----------------------------------
+      Total |        497      100.00
+
+. tab region covered, row nofreq
+
+ (firstnm) |        covered
+    region |         0          1 |     Total
+-----------+----------------------+----------
+         1 |     25.88      74.12 |    100.00 
+         2 |     22.73      77.27 |    100.00 
+         3 |     49.52      50.48 |    100.00 
+         4 |      0.00     100.00 |    100.00 
+         5 |     25.81      74.19 |    100.00 
+         6 |     30.00      70.00 |    100.00 
+         7 |     25.32      74.68 |    100.00 
+         8 |      0.00     100.00 |    100.00 
+         9 |      5.26      94.74 |    100.00 
+-----------+----------------------+----------
+     Total |     26.36      73.64 |    100.00 
+
+. keep event covered
+
+. quietly save "$data/covered.dta", replace
+
+. 
+. * ---- A.2  MER rides in the season ----------------------------------------------------
+. * Expect: 10,837 MER-test rides; 11.4% judged by a panel (2+ judges)
+. 
+. use "$data/rides.dta", clear
+
+. keep if mer & inrange(pct, 30, 90)
+(70,894 observations deleted)
+
+. merge m:1 show using "$data/shows.dta", keep(match) nogen keepusing(event)
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                             0
+    matched                            11,042  
+    -----------------------------------------
+
+. drop if missing(event)
+(202 observations deleted)
+
+. duplicates drop date rk hk level test pct, force
+
+Duplicates in terms of date rk hk level test pct
+
+(3 observations deleted)
+
+. gen byte panelride = nj >= 2
+
+. count
+  10,837
+
+. summarize panelride
+
+    Variable |        Obs        Mean    Std. Dev.       Min        Max
+-------------+---------------------------------------------------------
+   panelride |     10,837    .1139614    .3177791          0          1
+
+. quietly save "$data/mer_season.dta", replace
+
+. 
+. * ---- A.3  Judge setup per show weekend and level ------------------------------------
+. * 1 judge / 2 judges / 3+ judges across the weekend's MER tests at that level,
+. * or a panel (any MER ride at that level with 2+ judges).
+. * Expect (Second / Third / Fourth):
+. *   one judge     32% / 34% / 36%
+. *   two judges    38% / 40% / 39%
+. *   three or more 15% / 14% / 13%
+. *   a panel       16% / 12% / 13%   (55 / 39 / 40 weekends)
+. 
+. use "$data/mer_season.dta", clear
+
+. keep event level j? nj
+
+. gen long r = _n
+
+. reshape long j, i(r) j(slot)
+(note: j = 1 2 3 4 5 6 7)
+
+Data                               wide   ->   long
+-----------------------------------------------------------------------------
+Number of obs.                    10837   ->   75859
+Number of variables                  11   ->       6
+j variable (7 values)                     ->   slot
+xij variables:
+                           j1 j2 ... j7   ->   j
+-----------------------------------------------------------------------------
+
+. drop if j == ""
+(63,791 observations deleted)
+
+. bysort event level j: keep if _n == 1
+(10,115 observations deleted)
+
+. collapse (count) njud = slot, by(event level)
+
+. tempfile nj
+
+. quietly save `nj'
+
+. use "$data/mer_season.dta", clear
+
+. collapse (max) panel = panelride, by(event level)
+
+. merge 1:1 event level using `nj', nogen
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                             1
+        from master                         1  
+        from using                          0  
+
+    matched                               979  
+    -----------------------------------------
+
+. replace njud = 0 if missing(njud)
+(1 real change made)
+
+. gen cat = cond(panel, 4, cond(njud >= 3, 3, cond(njud == 2, 2, 1)))
+
+. label define cat 1 "1 judge" 2 "2 judges" 3 "3+ judges" 4 "Panel"
+
+. label values cat cat
+
+. quietly save "$data/event_level.dta", replace
+
+. tab level cat, row
+
++----------------+
+| Key            |
+|----------------|
+|   frequency    |
+| row percentage |
++----------------+
+
+           |                     cat
+     level |   1 judge   2 judges  3+ judges      Panel |     Total
+-----------+--------------------------------------------+----------
+    fourth |       108        117         38         40 |       303 
+           |     35.64      38.61      12.54      13.20 |    100.00 
+-----------+--------------------------------------------+----------
+    second |       107        127         49         55 |       338 
+           |     31.66      37.57      14.50      16.27 |    100.00 
+-----------+--------------------------------------------+----------
+     third |       116        137         47         39 |       339 
+           |     34.22      40.41      13.86      11.50 |    100.00 
+-----------+--------------------------------------------+----------
+     Total |       331        381        134        134 |       980 
+           |     33.78      38.88      13.67      13.67 |    100.00 
+
+. tab cat
+
+        cat |      Freq.     Percent        Cum.
+------------+-----------------------------------
+    1 judge |        331       33.78       33.78
+   2 judges |        381       38.88       72.65
+  3+ judges |        134       13.67       86.33
+      Panel |        134       13.67      100.00
+------------+-----------------------------------
+      Total |        980      100.00
+
+. 
+. 
+. /******************************************************************************
+>   B  WHAT CAN ONE SHOW WEEKEND GET YOU?
+> ******************************************************************************/
+. 
+. * ---- B.1  Riders who finished the MER from one weekend alone ------------------------
+. * Per rider, level and show weekend: did that weekend's 63%+ scores meet the
+. * rule on their own? Panel passes count once each; single-judge passes count
+. * once per different judge. Done = 3 counted, or 2 with at least one panel.
+. * Expect, riders with 2+ scores of 63%+ that weekend (N, share done):
+. *   1 judge 153, 0%   2 judges 580, 0%   3+ judges 428, 17.8%   panel 357, 75.4%
+. * Expect, all riders at the weekend: 3+ judges 4.6%, panel 20.2%
+. 
+. use "$data/mer_season.dta", clear
+
+. gen byte pass = pct >= 63
+
+. gen byte ppanel  = pass & nj >= 2
+
+. gen byte psingle = pass & nj == 1
+
+. bysort rk level event judge1 psingle: gen byte newj = psingle & _n == 1
+
+. collapse (count) rides = pct (sum) passes = pass npanel = ppanel nsingle = newj, by(rk level event)
+
+. gen ok = npanel + nsingle
+
+. gen byte done = (npanel >= 1 & ok >= 2) | ok >= 3
+
+. merge m:1 event level using "$data/event_level.dta", keep(match) nogen keepusing(cat)
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                             0
+    matched                             6,096  
+    -----------------------------------------
+
+. tabstat done if passes >= 2, by(cat) statistics(n mean)
+
+Summary for variables: done
+     by categories of: cat 
+
+      cat |         N      mean
+----------+--------------------
+  1 judge |       153         0
+ 2 judges |       580         0
+3+ judges |       428  .1775701
+    Panel |       357  .7535014
+----------+--------------------
+    Total |      1518  .2272727
+-------------------------------
+
+. tabstat done, by(cat) statistics(n mean)
+
+Summary for variables: done
+     by categories of: cat 
+
+      cat |         N      mean
+----------+--------------------
+  1 judge |       943         0
+ 2 judges |      2182         0
+3+ judges |      1641  .0463132
+    Panel |      1330  .2022556
+----------+--------------------
+    Total |      6096  .0565945
+-------------------------------
+
+. 
+. * numbers for the chart
+. forvalues c = 1/4 {
+  2.     quietly summarize done if passes >= 2 & cat == `c'
+  3.     local done`c' = round(100 * r(mean))
+  4. }
+
+. use "$data/event_level.dta", clear
+
+. forvalues c = 1/4 {
+  2.     quietly count if cat == `c'
+  3.     local n`c' = r(N)
+  4. }
+
+. quietly count
+
+. forvalues c = 1/4 {
+  2.     local sh`c' = round(100 * `n`c'' / r(N))
+  3. }
+
+. 
+. * ---- B.2  Chart: can you get the MER in one weekend? (4_one_weekend.png) ------
+. * 10 dots per row, filled = riders (out of 10) who finished that weekend.
+. clear
+
+. quietly set obs 30
+
+. gen row = ceil(_n / 10)                      // 1 panel, 2 three+ judges, 3 one/two judges
+
+. gen x   = _n - 10 * (row - 1)
+
+. gen y   = 4 - row
+
+. gen p   = cond(row == 1, `done4', cond(row == 2, `done3', 0))
+
+. gen byte filled = x <= round(p / 10)
+
+. local r1 = round(`done4' / 10)
+
+. local r2 = round(`done3' / 10)
+
+. twoway (scatter y x if !filled, msymbol(Oh) msize(huge) mcolor("214 207 191"))             ///
+>        (scatter y x if filled & row == 1, msymbol(O) msize(huge) mcolor("$GREEN"))           ///
+>        (scatter y x if filled & row == 2, msymbol(O) msize(huge) mcolor("$SAND")),           ///
+>     text(3.4 0.6 "If the show had a panel at your level", place(e) color("$INK") size(medium)) ///
+>     text(2.4 0.6 "If it had 3+ different judges at your level", place(e) color("$INK") size(medium)) ///
+>     text(1.4 0.6 "If it had only 1 or 2 judges at your level", place(e) color("$INK") size(medium)) ///
+>     text(3 11 `"{fontface "Lora":about `r1' of 10 (`done4'%)}"', place(e) color("$GREEN") size(medlarge)) ///
+>     text(2 11 `"{fontface "Lora":about `r2' of 10 (`done3'%)}"', place(e) color("$GOLD") size(medlarge)) ///
+>     text(1 11 `"{fontface "Lora":none: not enough judges to finish}"', place(e) color("$GREY") size(medlarge)) ///
+>     ylabel(none) yscale(range(0.6 3.7) off) xlabel(none) xscale(range(0.5 20) off) ytitle("") xtitle("") ///
+>     title(`"{fontface "Lora":Can you get the MER in one weekend?}"', size(vlarge)            ///
+>           color("$INK") pos(11) justification(left) span)                                   ///
+>     subtitle("Out of 10 riders who scored 63%+ twice at the same show weekend, how many had the MER done by Sunday?", ///
+>           size(medium) color("$GREY") pos(11) justification(left) span)                     ///
+>     note("$SRC Second-Fourth Level MER tests. A panel = 2+ judges on the same ride.", size(vsmall) color("$GREY") pos(7) span) ///
+>     caption(`"{fontface "Lora":A panel isn't required. But it's the only real one-weekend shortcut.}"', ///
+>           size(medium) color("$TERRA") pos(7) span)                                        ///
+>     $GFRAME xsize(12.8) ysize(7.2)
+
+. quietly graph export "$figs/4_one_weekend.png", replace width(1920)
+
+. 
+. 
+. /******************************************************************************
+>   C  HOW FAR DO YOU DRIVE TO RIDE UNDER THREE DIFFERENT JUDGES?
+> ******************************************************************************/
+. 
+. * ---- C.1  Towns x show weekends: miles apart ----------------------------------------
+. * Towns = places that hosted a show weekend in the season (lower 48).
+. * Expect: 166 towns (AK/HI dropped)
+. 
+. use "$data/events.dta", clear
+
+. drop if inlist(state, "AK", "HI")
+(8 observations deleted)
+
+. merge 1:1 event using "$data/covered.dta", nogen keep(master match)
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                             0
+    matched                               489  
+    -----------------------------------------
+
+. keep event lat lon covered
+
+. rename (lat lon) (elat elon)
+
+. tempfile ev
+
+. quietly save `ev'
+
+. use "$data/events.dta", clear
+
+. drop if inlist(state, "AK", "HI")
+(8 observations deleted)
+
+. bysort lk (event): gen weekends = _N
+
+. by lk: keep if _n == 1
+(323 observations deleted)
+
+. keep lk location state region lat lon weekends
+
+. quietly save "$data/venues.dta", replace
+
+. count
+  166
+
+. cross using `ev'
+
+. * great-circle miles
+. gen double miles = 3958.8 * 2 * asin(sqrt( sin((elat - lat) * _pi / 360)^2 +           ///
+>     cos(lat * _pi / 180) * cos(elat * _pi / 180) * sin((elon - lon) * _pi / 360)^2 ))
+
+. quietly save "$data/pairs.dta", replace
+
+. 
+. * ---- C.2  Miles to the nearest panel, per level -------------------------------------
+. * miles_L     nearest show weekend with a panel at level L (from posted results)
+. * milesgen_L  same, but pretending every show weekend with no posted results
+. *             had a panel too (the most generous case)
+. * Expect (Second / Third / Fourth):
+. *   median miles to nearest panel    98 / 117 / 93
+. *   towns over 250 miles             16 / 22 / 28   (of 166)
+. *   still over 150 if every unseen show had a panel   17 / 19 / 21
+. *   median different judges within 250 miles   40 / 38 / 35;  towns with < 3:  1 / 1 / 2
+. * Miles to ride under 3 different judges, or to a panel ("reach"):
+. *   median 0 / 0 / 8; within 50 miles 139 / 135 / 124 towns;
+. *   50-150 miles 23 / 26 / 32;  over 150 miles 4 / 5 / 10
+. *   median MER show weekends within 100 miles 8 / 8 / 8; towns with < 3: 31 / 32 / 37
+. 
+. foreach L in second third fourth {
+  2.     use "$data/event_level.dta", clear
+  3.     keep if level == "`L'"
+  4.     keep event panel
+  5.     tempfile pl
+  6.     quietly save `pl'
+  7. 
+.     use "$data/pairs.dta", clear
+  8.     merge m:1 event using `pl', keep(master match) nogen
+  9.     replace panel = 0 if missing(panel)
+ 10.     gen double mp  = miles if panel
+ 11.     gen double mpg = miles if panel | !covered
+ 12.     gen byte p250  = panel & miles <= $NEAR
+ 13.     collapse (min) miles_`L' = mp milesgen_`L' = mpg (sum) panels250_`L' = p250, by(lk)
+ 14.     tempfile d
+ 15.     quietly save `d'
+ 16. 
+.     * different judges at this level at show weekends within 250 miles
+.     use "$data/mer_season.dta", clear
+ 17.     keep if level == "`L'"
+ 18.     keep event j?
+ 19.     gen long r = _n
+ 20.     reshape long j, i(r) j(slot)
+ 21.     drop if j == ""
+ 22.     bysort event j: keep if _n == 1
+ 23.     keep event j
+ 24.     tempfile ej
+ 25.     quietly save `ej'
+ 26.     use "$data/pairs.dta", clear
+ 27.     keep if miles <= $NEAR
+ 28.     keep lk event
+ 29.     joinby event using `ej'
+ 30.     bysort lk j: keep if _n == 1
+ 31.     collapse (count) judges250_`L' = event, by(lk)
+ 32.     merge 1:1 lk using `d', nogen
+ 33.     tempfile d
+ 34.     quietly save `d', replace
+ 35. 
+.     * miles to the third different judge: each judge's nearest show weekend,
+.     * then the third-smallest of those distances (all season, this level)
+.     use "$data/pairs.dta", clear
+ 36.     keep lk event miles
+ 37.     joinby event using `ej'
+ 38.     collapse (min) miles, by(lk j)
+ 39.     sort lk miles
+ 40.     by lk: gen double judge3_`L' = miles[3]
+ 41.     by lk: keep if _n == 1
+ 42.     keep lk judge3_`L'
+ 43.     merge 1:1 lk using `d', nogen
+ 44. 
+.     * show weekends with MER tests at this level within 100 miles
+.     preserve
+ 45.         use "$data/event_level.dta", clear
+ 46.         keep if level == "`L'"
+ 47.         keep event
+ 48.         gen byte hasmer = 1
+ 49.         tempfile hm
+ 50.         quietly save `hm'
+ 51.         use "$data/pairs.dta", clear
+ 52.         merge m:1 event using `hm', keep(master match) nogen
+ 53.         gen byte w100 = hasmer == 1 & miles <= 100
+ 54.         collapse (sum) wk100_`L' = w100, by(lk)
+ 55.         tempfile w
+ 56.         quietly save `w'
+ 57.     restore
+ 58.     merge 1:1 lk using `w', nogen
+ 59. 
+.     * reach = drive to 3 different judges, or to a panel (2 scores do there)
+.     gen double reach_`L' = min(judge3_`L', miles_`L')
+ 60. 
+.     merge 1:1 lk using "$data/venues.dta", nogen
+ 61.     replace judges250_`L' = 0 if missing(judges250_`L')
+ 62.     quietly save "$data/venues.dta", replace
+ 63. 
+.     display as result _n "---- `L' level ----"
+ 64.     summarize miles_`L', detail
+ 65.     count if miles_`L' > 250
+ 66.     count if miles_`L' > 150
+ 67.     count if milesgen_`L' > 150
+ 68.     count if panels250_`L' == 0
+ 69.     summarize judges250_`L', detail
+ 70.     count if judges250_`L' < 3
+ 71.     summarize reach_`L', detail
+ 72.     count if reach_`L' <= 50
+ 73.     count if reach_`L' > 50 & reach_`L' <= 150
+ 74.     count if reach_`L' > 150
+ 75.     summarize wk100_`L', detail
+ 76.     count if wk100_`L' < 3
+ 77. }
+(642 observations deleted)
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                        25,564
+        from master                    25,564  
+        from using                          0  
+
+    matched                            55,610  
+    -----------------------------------------
+(25,564 real changes made)
+(72,044 missing values generated)
+(51,128 missing values generated)
+(6,965 observations deleted)
+(note: j = 1 2 3 4 5 6 7)
+
+Data                               wide   ->   long
+-----------------------------------------------------------------------------
+Number of obs.                     3872   ->   27104
+Number of variables                   9   ->       4
+j variable (7 values)                     ->   slot
+xij variables:
+                           j1 j2 ... j7   ->   j
+-----------------------------------------------------------------------------
+(22,738 observations deleted)
+(3,664 observations deleted)
+(74,162 observations deleted)
+(3,743 observations deleted)
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                             0
+    matched                               166  
+    -----------------------------------------
+(29,714 observations deleted)
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                             0
+    matched                               166  
+    -----------------------------------------
+(642 observations deleted)
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                        25,564
+        from master                    25,564  
+        from using                          0  
+
+    matched                            55,610  
+    -----------------------------------------
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                             0
+    matched                               166  
+    -----------------------------------------
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                             0
+    matched                               166  
+    -----------------------------------------
+(0 real changes made)
+
+---- second level ----
+
+                          (min) mp
+-------------------------------------------------------------
+      Percentiles      Smallest
+ 1%            0              0
+ 5%            0              0
+10%            0              0       Obs                 166
+25%     12.57142              0       Sum of Wgt.         166
+
+50%     97.75645                      Mean           107.6601
+                        Largest       Std. Dev.      101.2921
+75%     167.1398       371.0245
+90%     236.6602       379.3128       Variance        10260.1
+95%     327.3598       434.8423       Skewness        .995855
+99%     434.8423       463.6251       Kurtosis       3.770893
+  16
+  51
+  17
+  16
+
+                        (count) event
+-------------------------------------------------------------
+      Percentiles      Smallest
+ 1%            6              1
+ 5%           10              6
+10%           13              7       Obs                 166
+25%           27              7       Sum of Wgt.         166
+
+50%           40                      Mean           39.28916
+                        Largest       Std. Dev.      17.97947
+75%           52             73
+90%           67             74       Variance       323.2613
+95%           70             74       Skewness      -.0073813
+99%           74             74       Kurtosis       2.334716
+  1
+
+                        reach_second
+-------------------------------------------------------------
+      Percentiles      Smallest
+ 1%            0              0
+ 5%            0              0
+10%            0              0       Obs                 166
+25%            0              0       Sum of Wgt.         166
+
+50%            0                      Mean            23.2962
+                        Largest       Std. Dev.       42.7606
+75%     29.30175       150.6079
+90%     83.26868       180.6117       Variance       1828.469
+95%     114.1557       204.2031       Skewness       2.692785
+99%     204.2031       271.3802       Kurtosis       11.83881
+  139
+  23
+  4
+
+                         (sum) w100
+-------------------------------------------------------------
+      Percentiles      Smallest
+ 1%            0              0
+ 5%            1              0
+10%            1              0       Obs                 166
+25%            3              0       Sum of Wgt.         166
+
+50%          8.5                      Mean           11.12651
+                        Largest       Std. Dev.      9.455588
+75%           16             33
+90%           25             35       Variance       89.40814
+95%           31             35       Skewness       .9667264
+99%           35             39       Kurtosis       3.058403
+  31
+(641 observations deleted)
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                        25,232
+        from master                    25,232  
+        from using                          0  
+
+    matched                            55,942  
+    -----------------------------------------
+(25,232 real changes made)
+(74,700 missing values generated)
+(53,784 missing values generated)
+(6,328 observations deleted)
+(note: j = 1 2 3 4 5 6 7)
+
+Data                               wide   ->   long
+-----------------------------------------------------------------------------
+Number of obs.                     4509   ->   31563
+Number of variables                   9   ->       4
+j variable (7 values)                     ->   slot
+xij variables:
+                           j1 j2 ... j7   ->   j
+-----------------------------------------------------------------------------
+(26,641 observations deleted)
+(4,256 observations deleted)
+(74,162 observations deleted)
+(3,760 observations deleted)
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                             0
+    matched                               166  
+    -----------------------------------------
+(25,232 observations deleted)
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                             0
+    matched                               166  
+    -----------------------------------------
+(641 observations deleted)
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                        25,232
+        from master                    25,232  
+        from using                          0  
+
+    matched                            55,942  
+    -----------------------------------------
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                             0
+    matched                               166  
+    -----------------------------------------
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                             0
+    matched                               166  
+    -----------------------------------------
+(0 real changes made)
+
+---- third level ----
+
+                          (min) mp
+-------------------------------------------------------------
+      Percentiles      Smallest
+ 1%            0              0
+ 5%            0              0
+10%            0              0       Obs                 166
+25%     32.56086              0       Sum of Wgt.         166
+
+50%     117.4931                      Mean            126.945
+                        Largest       Std. Dev.       106.323
+75%     182.5417       371.0245
+90%     293.9784       379.3128       Variance       11304.58
+95%     332.6072       434.8423       Skewness       .7569504
+99%     434.8423       463.6251       Kurtosis       3.086105
+  22
+  62
+  19
+  22
+
+                        (count) event
+-------------------------------------------------------------
+      Percentiles      Smallest
+ 1%            5              2
+ 5%            8              5
+10%           11              5       Obs                 166
+25%           25              7       Sum of Wgt.         166
+
+50%           38                      Mean            36.6506
+                        Largest       Std. Dev.      16.22078
+75%           47             65
+90%           57             67       Variance       263.1135
+95%           64             67       Skewness      -.1967823
+99%           67             67       Kurtosis       2.311219
+  1
+
+                         reach_third
+-------------------------------------------------------------
+      Percentiles      Smallest
+ 1%            0              0
+ 5%            0              0
+10%            0              0       Obs                 166
+25%            0              0       Sum of Wgt.         166
+
+50%            0                      Mean           25.55577
+                        Largest       Std. Dev.      45.03978
+75%     32.56086       176.8641
+90%     99.43263       180.6117       Variance       2028.582
+95%      115.268       204.2031       Skewness       2.452382
+99%     204.2031       271.3802       Kurtosis       10.02491
+  135
+  26
+  5
+
+                         (sum) w100
+-------------------------------------------------------------
+      Percentiles      Smallest
+ 1%            0              0
+ 5%            1              0
+10%            1              0       Obs                 166
+25%            3              0       Sum of Wgt.         166
+
+50%            8                      Mean           11.19277
+                        Largest       Std. Dev.       9.59982
+75%           16             33
+90%           26             35       Variance       92.15655
+95%           31             35       Skewness       .9567532
+99%           35             39       Kurtosis       2.954392
+  32
+(677 observations deleted)
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                        31,042
+        from master                    31,042  
+        from using                          0  
+
+    matched                            50,132  
+    -----------------------------------------
+(31,042 real changes made)
+(74,534 missing values generated)
+(53,618 missing values generated)
+(8,381 observations deleted)
+(note: j = 1 2 3 4 5 6 7)
+
+Data                               wide   ->   long
+-----------------------------------------------------------------------------
+Number of obs.                     2456   ->   17192
+Number of variables                   9   ->       4
+j variable (7 values)                     ->   slot
+xij variables:
+                           j1 j2 ... j7   ->   j
+-----------------------------------------------------------------------------
+(14,412 observations deleted)
+(2,195 observations deleted)
+(74,162 observations deleted)
+(2,874 observations deleted)
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                             0
+    matched                               166  
+    -----------------------------------------
+(23,406 observations deleted)
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                             0
+    matched                               166  
+    -----------------------------------------
+(677 observations deleted)
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                        31,042
+        from master                    31,042  
+        from using                          0  
+
+    matched                            50,132  
+    -----------------------------------------
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                             0
+    matched                               166  
+    -----------------------------------------
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                             0
+    matched                               166  
+    -----------------------------------------
+(0 real changes made)
+
+---- fourth level ----
+
+                          (min) mp
+-------------------------------------------------------------
+      Percentiles      Smallest
+ 1%            0              0
+ 5%            0              0
+10%            0              0       Obs                 166
+25%     29.40455              0       Sum of Wgt.         166
+
+50%     92.60002                      Mean           136.9782
+                        Largest       Std. Dev.      153.4504
+75%     185.8523        659.396
+90%     323.1507       676.0865       Variance       23547.03
+95%     481.8352       693.0171       Skewness       1.854297
+99%     693.0171       724.2174       Kurtosis        6.53856
+  28
+  56
+  21
+  28
+
+                        (count) event
+-------------------------------------------------------------
+      Percentiles      Smallest
+ 1%            2              1
+ 5%            6              2
+10%           11              4       Obs                 166
+25%           23              4       Sum of Wgt.         166
+
+50%           35                      Mean           34.71687
+                        Largest       Std. Dev.      16.74871
+75%           47             65
+90%           60             65       Variance       280.5194
+95%           63             68       Skewness      -.0220838
+99%           68             68       Kurtosis       2.242466
+  2
+
+                        reach_fourth
+-------------------------------------------------------------
+      Percentiles      Smallest
+ 1%            0              0
+ 5%            0              0
+10%            0              0       Obs                 166
+25%            0              0       Sum of Wgt.         166
+
+50%     8.283865                      Mean           36.74683
+                        Largest       Std. Dev.      57.51196
+75%     55.98087       204.2031
+90%     117.9014       233.4676       Variance       3307.626
+95%     164.2343       271.3802       Skewness       1.984306
+99%     271.3802       294.2774       Kurtosis       6.993406
+  124
+  32
+  10
+
+                         (sum) w100
+-------------------------------------------------------------
+      Percentiles      Smallest
+ 1%            0              0
+ 5%            1              0
+10%            1              0       Obs                 166
+25%            3              0       Sum of Wgt.         166
+
+50%            8                      Mean                 10
+                        Largest       Std. Dev.      8.762178
+75%           15             30
+90%           23             32       Variance       76.77576
+95%           28             32       Skewness       .9700136
+99%           32             37       Kurtosis       3.027738
+  37
+
+. 
+. * the towns furthest from three different judges (Third Level)
+. * Expect, over 150 miles: Santa Fe NM 271, Bozeman MT 204, Grand Junction CO 181,
+. *   Pensacola FL 177, Kalispell MT 151
+. use "$data/venues.dta", clear
+
+. gsort -reach_third
+
+. format miles_* milesgen_* judge3_* reach_* %5.0f
+
+. list location reach_second reach_third reach_fourth judge3_third miles_third wk100_third ///
+>     if reach_third > 100, noobs clean
+
+              location   reach~nd   reach~rd   reach_~h   ~3_third   miles_t~   wk100~rd  
+          Santa Fe, NM        271        271        271        271        325          1  
+           Bozeman, MT        204        204        204        204        204          1  
+    Grand Junction, CO        181        181        181        181        186          1  
+         Pensacola, FL          0        177        177        177        294          1  
+         Kalispell, MT        151        151        233        151        327          1  
+    New Alexandria, PA        124        124        124        124        175          1  
+        Greensburg, PA        122        122        122        122        167          1  
+        Reedsville, WV        118        118        121        118        121          1  
+       Mill Spring, NC        115        115        115        115        155          0  
+             Tryon, NC        114        114        114        114        146          0  
+      Johns Island, SC        111        111        111        111        237          1  
+        Iron River, WI          0        107        107        107        151          1  
+       Lake Oswego, OR        105        105        105        105        333          0  
+         Pell City, AL        103        103        103        103        134          1  
+          Sherwood, OR        100        100        100        100        339          0  
+
+. gen bin = cond(reach_third <= 50, 1, cond(reach_third <= 150, 2, 3))
+
+. tab bin
+
+        bin |      Freq.     Percent        Cum.
+------------+-----------------------------------
+          1 |        135       81.33       81.33
+          2 |         26       15.66       96.99
+          3 |          5        3.01      100.00
+------------+-----------------------------------
+      Total |        166      100.00
+
+. 
+. * ---- C.3  Chart: miles to three judges, by town (appendix_mer_map_towns.png) -----------
+. * (albers is defined in S.3)
+. use "$data/venues.dta", clear
+
+. gen bin = cond(reach_third <= 50, 1, cond(reach_third <= 150, 2, 3))
+
+. forvalues b = 1/3 {
+  2.     quietly count if bin == `b'
+  3.     local nb`b' = r(N)
+  4. }
+
+. quietly count
+
+. local ntown = r(N)
+
+. gen lab = ""
+(166 missing values generated)
+
+. foreach t in "Kalispell, MT" "Bozeman, MT" "Santa Fe, NM" "Grand Junction, CO" "Pensacola, FL" {
+  2.     replace lab = substr("`t'", 1, strpos("`t'", ",") - 1) if ustrregexra(location, "\s+,", ",") == "`t'"
+  3. }
+variable lab was str1 now str9
+(1 real change made)
+(1 real change made)
+(1 real change made)
+variable lab was str9 now str14
+(1 real change made)
+(1 real change made)
+
+. append using "$data/outline.dta"
+
+. albers x y lon lat
+(58 missing values generated)
+(58 missing values generated)
+
+. sort segment order
+
+. twoway (line y x if !missing(segment), cmissing(n) lcolor("$BORDER") lwidth(vthin))            ///
+>        (scatter y x if bin == 1, msymbol(O) msize(small) mcolor("$GREEN") mlcolor("$BG"))      ///
+>        (scatter y x if bin == 2, msymbol(O) msize(small) mcolor("$SAND") mlcolor("$BG"))       ///
+>        (scatter y x if bin == 3, msymbol(O) msize(small) mcolor("$TERRA") mlcolor("$BG")       ///
+>             mlabel(lab) mlabpos(3) mlabcolor("$TERRA") mlabsize(small)),                     ///
+>     aspectratio(0.45) yscale(off range(-0.21 0.25)) xscale(off range(-0.38 0.62)) ylabel(none) xlabel(none) ytitle("") xtitle("") ///
+>     text(0.20 0.40 "{bf:within 50 miles}" "{it:`nb1' of `ntown' towns}", color("$GREEN") place(e) size(small) justification(left)) ///
+>     text(0.12 0.40 "{bf:50-150 miles}" "{it:`nb2' of `ntown' towns}", color("$GOLD") place(e) size(small) justification(left)) ///
+>     text(0.04 0.40 "{bf:over 150 miles}" "{it:`nb3' of `ntown' towns}", color("$TERRA") place(e) size(small) justification(left)) ///
+>     title(`"{fontface "Lora":Is there an MER desert near you?}"', size(vlarge)                ///
+>           color("$INK") pos(11) justification(left) span)                                   ///
+>     subtitle("Each town that hosts shows, colored by how far you'd drive to ride under 3 different judges in a season", ///
+>           size(medium) color("$GREY") pos(11) justification(left) span)                     ///
+>     note("Third Level shown; Second and Fourth look alike. A panel counts as reaching it (2 scores do). Some sand dots sit near shows with no posted results." "$SRC", ///
+>           size(vsmall) color("$GREY") pos(7) span)                                         ///
+>     caption(`"{fontface "Lora":Almost nowhere. For most riders, three judges are a short drive away.}"',                     ///
+>           size(medium) color("$TERRA") pos(7) span)                                        ///
+>     $GFRAME xsize(12.8) ysize(7.2)
+
+. quietly graph export "$figs/appendix_mer_map_towns.png", replace width(1920)
+
+. 
+. * ---- C.4  The rural rider: the same from every county center ----------------------
+. * Expect (Third Level, 3,107 counties): median 89 miles; within 50 miles 24%;
+. *   50-150 miles 57%; over 150 miles 20%; over 250 miles 5.6%;
+. *   median MER show weekends within 100 miles 2; no weekend within 100 miles 35%
+. *   Montana: every county 109+ miles, median 226
+. *   (post, section 4: 20% of counties are 150+ miles from three judges or a
+. *   panel, versus 14.5% from any show at all, S.1)
+. *   With BREED = 1: over 150 miles 19.3%
+. use "$data/event_level.dta", clear
+
+. keep if level == "third"
+(641 observations deleted)
+
+. keep event panel
+
+. tempfile pl3
+
+. quietly save `pl3'
+
+. use "$data/mer_season.dta", clear
+
+. keep if level == "third"
+(6,328 observations deleted)
+
+. keep event j?
+
+. gen long r = _n
+
+. reshape long j, i(r) j(slot)
+(note: j = 1 2 3 4 5 6 7)
+
+Data                               wide   ->   long
+-----------------------------------------------------------------------------
+Number of obs.                     4509   ->   31563
+Number of variables                   9   ->       4
+j variable (7 values)                     ->   slot
+xij variables:
+                           j1 j2 ... j7   ->   j
+-----------------------------------------------------------------------------
+
+. drop if j == ""
+(26,641 observations deleted)
+
+. bysort event j: keep if _n == 1
+(4,256 observations deleted)
+
+. keep event j
+
+. tempfile ej3
+
+. quietly save `ej3'
+
+. 
+. use "$data/counties.dta", clear
+
+. cross using `ev'
+
+. gen double miles = 3958.8 * 2 * asin(sqrt( sin((elat - lat) * _pi / 360)^2 +           ///
+>     cos(lat * _pi / 180) * cos(elat * _pi / 180) * sin((elon - lon) * _pi / 360)^2 ))
+
+. keep cid event miles
+
+. merge m:1 event using `pl3', keep(master match)
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                       472,264
+        from master                   472,264  (_merge==1)
+        from using                          0  (_merge==2)
+
+    matched                         1,047,059  (_merge==3)
+    -----------------------------------------
+
+. gen byte hasmer = _merge == 3
+
+. drop _merge
+
+. replace panel = 0 if missing(panel)
+(472,264 real changes made)
+
+. gen double mp  = miles if panel
+(1,398,150 missing values generated)
+
+. gen byte  w100 = hasmer & miles <= 100
+
+. tempfile cpairs
+
+. quietly save `cpairs'
+
+. collapse (min) panel_mi = mp (sum) wk100 = w100, by(cid)
+
+. tempfile c1
+
+. quietly save `c1'
+
+. use `cpairs', clear
+
+. keep cid event miles
+
+. joinby event using `ej3'
+
+. collapse (min) miles, by(cid j)
+
+. sort cid miles
+
+. by cid: gen double judge3 = miles[3]
+
+. by cid: keep if _n == 1
+(472,264 observations deleted)
+
+. keep cid judge3
+
+. merge 1:1 cid using `c1', nogen
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                             0
+    matched                             3,107  
+    -----------------------------------------
+
+. merge 1:1 cid using "$data/counties.dta", nogen
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                             0
+    matched                             3,107  
+    -----------------------------------------
+
+. gen double reach = min(judge3, panel_mi)
+
+. quietly save "$data/counties_reach.dta", replace
+
+. count
+  3,107
+
+. summarize reach, detail
+
+                            reach
+-------------------------------------------------------------
+      Percentiles      Smallest
+ 1%     4.674364              0
+ 5%     19.75423              0
+10%      28.9457              0       Obs               3,107
+25%     52.51167              0       Sum of Wgt.       3,107
+
+50%     89.32999                      Mean           105.3502
+                        Largest       Std. Dev.      76.58703
+75%     133.7502       497.2608
+90%     199.7896       498.0685       Variance       5865.573
+95%     260.0601        499.453       Skewness       1.701306
+99%     394.5931       501.5707       Kurtosis       6.970129
+
+. gen bin = cond(reach <= 50, 1, cond(reach <= 150, 2, 3))
+
+. tab bin
+
+        bin |      Freq.     Percent        Cum.
+------------+-----------------------------------
+          1 |        737       23.72       23.72
+          2 |      1,760       56.65       80.37
+          3 |        610       19.63      100.00
+------------+-----------------------------------
+      Total |      3,107      100.00
+
+. count if reach > 250
+  175
+
+. summarize wk100, detail
+
+                         (sum) w100
+-------------------------------------------------------------
+      Percentiles      Smallest
+ 1%            0              0
+ 5%            0              0
+10%            0              0       Obs               3,107
+25%            0              0       Sum of Wgt.       3,107
+
+50%            2                      Mean           4.327969
+                        Largest       Std. Dev.       6.34521
+75%            6             40
+90%           12             40       Variance       40.26169
+95%           16             40       Skewness       2.528336
+99%           31             41       Kurtosis       10.93645
+
+. count if wk100 == 0
+  1,091
+
+. summarize reach if state == "MT", detail
+
+                            reach
+-------------------------------------------------------------
+      Percentiles      Smallest
+ 1%     108.5277       108.5277
+ 5%     125.7997       110.8618
+10%     137.3117       125.7997       Obs                  56
+25%     170.7586       126.9706       Sum of Wgt.          56
+
+50%     225.8244                      Mean           256.0702
+                        Largest       Std. Dev.      106.0986
+75%      349.063       440.2399
+90%     436.4666       447.8889       Variance       11256.92
+95%     447.8889       458.6539       Skewness       .5549742
+99%     463.0023       463.0023       Kurtosis       2.022597
+
+. tab state if bin == 3, sort
+
+      state |      Freq.     Percent        Cum.
+------------+-----------------------------------
+         TX |        101       16.56       16.56
+         SD |         60        9.84       26.39
+         ND |         53        8.69       35.08
+         KS |         50        8.20       43.28
+         MT |         49        8.03       51.31
+         NE |         39        6.39       57.70
+         NM |         33        5.41       63.11
+         AR |         31        5.08       68.20
+         MI |         31        5.08       73.28
+         MN |         22        3.61       76.89
+         CO |         19        3.11       80.00
+         LA |         13        2.13       82.13
+         WY |         13        2.13       84.26
+         OK |         12        1.97       86.23
+         MO |         11        1.80       88.03
+         AL |         10        1.64       89.67
+         FL |          8        1.31       90.98
+         NV |          7        1.15       92.13
+         TN |          7        1.15       93.28
+         CA |          6        0.98       94.26
+         KY |          5        0.82       95.08
+         UT |          5        0.82       95.90
+         IL |          4        0.66       96.56
+         IN |          4        0.66       97.21
+         WI |          4        0.66       97.87
+         MS |          3        0.49       98.36
+         VA |          3        0.49       98.85
+         AZ |          2        0.33       99.18
+         OR |          2        0.33       99.51
+         ID |          1        0.16       99.67
+         NC |          1        0.16       99.84
+         NY |          1        0.16      100.00
+------------+-----------------------------------
+      Total |        610      100.00
+
+. 
+. * ---- C.5  Chart: miles to three judges, by county (appendix_mer_map_county.png) ------------------------------
+. use "$data/counties_reach.dta", clear
+
+. gen bin = cond(reach <= 50, 1, cond(reach <= 150, 2, 3))
+
+. forvalues b = 1/3 {
+  2.     quietly count if bin == `b'
+  3.     local pb`b' = round(100 * r(N) / _N)
+  4. }
+
+. append using "$data/outline.dta"
+
+. albers x y lon lat
+(58 missing values generated)
+(58 missing values generated)
+
+. sort segment order
+
+. twoway (scatter y x if bin == 1, msymbol(o) msize(vsmall) mcolor("$GREEN") mlwidth(none))      ///
+>        (scatter y x if bin == 2, msymbol(o) msize(vsmall) mcolor("$SAND") mlwidth(none))       ///
+>        (scatter y x if bin == 3, msymbol(o) msize(vsmall) mcolor("$TERRA") mlwidth(none))      ///
+>        (line y x if !missing(segment), cmissing(n) lcolor("$BORDER") lwidth(vthin)),            ///
+>     aspectratio(0.45) yscale(off range(-0.21 0.25)) xscale(off range(-0.38 0.62)) ylabel(none) xlabel(none) ytitle("") xtitle("") ///
+>     text(0.20 0.40 "{bf:within 50 miles}" "{it:`pb1'% of counties}", color("$GREEN") place(e) size(small) justification(left)) ///
+>     text(0.12 0.40 "{bf:50-150 miles}" "{it:`pb2'% of counties}", color("$GOLD") place(e) size(small) justification(left)) ///
+>     text(0.04 0.40 "{bf:over 150 miles}" "{it:`pb3'% of counties}", color("$TERRA") place(e) size(small) justification(left)) ///
+>     text(-0.06 0.40 "{it:Counties aren't riders: most riders}" "{it:likely live near the cities that host shows.}", color("$GREY") place(e) size(vsmall) justification(left)) ///
+>     title(`"{fontface "Lora":Is there an MER desert near you?}"', size(vlarge)                ///
+>           color("$INK") pos(11) justification(left) span)                                   ///
+>     subtitle("Every county in the lower 48, colored by how far you'd drive to ride under 3 different judges in a season", ///
+>           size(medium) color("$GREY") pos(11) justification(left) span)                     ///
+>     note("Third Level shown; Second and Fourth look alike. A panel counts as reaching it (2 scores do). Dot = county center; straight-line miles." "$SRC", ///
+>           size(vsmall) color("$GREY") pos(7) span)                                         ///
+>     caption(`"{fontface "Lora":In town, three judges are close. In the rural West and Plains, they're a road trip.}"', ///
+>           size(medium) color("$TERRA") pos(7) span)                                        ///
+>     $GFRAME xsize(12.8) ysize(7.2)
+
+. quietly graph export "$figs/appendix_mer_map_county.png", replace width(1920)
+
+. 
+. /******************************************************************************
+>   G  WHAT DOES AN MER COST WHERE YOU LIVE?  (post section 4, 4_mer_cost.png)
+> ******************************************************************************/
+. * For every county: send a rider to the nearest show weekends, in order of
+. * distance, until they have (a) enough weekends for their MER rides and (b) 3
+. * different judges at Third Level, or a panel. Then add up entries and travel.
+. *   rides needed  6 for a typical pair, 14 for a harder horse (TB/QH), from the
+. *                 warmblood post; 2 MER tests a show, 1.19 shows a weekend trip
+. *   weekends      at least ceil(rides / 2 / 1.19): 3 (typical) or 6 (harder)
+. *   entries       max(rides / 2, weekends x 1.19) shows x the average fee of
+. *                 the weekends used (each at its USDF region's fee, 1.10;
+. *                 $434 if the region is unknown)
+. *   travel        S.1's cost per weekend, summed over the weekends used
+. * Weekends with no posted results: judges unknown, so each counts as one new
+. * judge. Ties (same town, several weekends) go to the earlier weekend.
+. * Expect (3,107 counties), typical rider, one level: median $2,670 (entries
+. *   $1,390, travel $1,210); 10th-90th percentile $1,560-3,860; an extra weekend
+. *   just to find a third judge in 4.9% of counties. Harder horse: median $5,620.
+. *   Three levels, typical rider: about $8,000 (3 x median).
+. *   Typical county by state (typical / harder): NJ 1,520 / 3,050; FL 1,680 / 3,390;
+. *   CA 1,800 / 3,600; TX 2,780 / 5,760; CO 3,630 / 7,420; KS 3,240 / 6,560;
+. *   MT 3,610 / 7,970; ND 4,600 / 9,400
+. global RIDES_TYP  = 6
+
+. global RIDES_HARD = 14
+
+. global SPW        = 1.19
+
+. global FEE        = 434
+
+. 
+. use "$data/events.dta", clear
+
+. drop if inlist(state, "AK", "HI")
+(8 observations deleted)
+
+. merge 1:1 event using "$data/covered.dta", nogen keep(master match)
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                             0
+    matched                               489  
+    -----------------------------------------
+
+. replace covered = 0 if missing(covered)
+(0 real changes made)
+
+. merge m:1 region using "$data/region_fees.dta", keep(master match) nogen keepusing(rfee)
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                             0
+    matched                               489  
+    -----------------------------------------
+
+. gen double efee = cond(missing(rfee), $FEE, rfee)     // each show at its region's fees
+
+. keep event lat lon covered efee
+
+. rename (lat lon) (elat elon)
+
+. tempfile gev
+
+. quietly save `gev'
+
+. * judges at Third Level per weekend, plus one placeholder judge per unseen weekend
+. use "$data/mer_season.dta", clear
+
+. keep if level == "third"
+(6,328 observations deleted)
+
+. keep event j?
+
+. gen long r = _n
+
+. reshape long j, i(r) j(slot)
+(note: j = 1 2 3 4 5 6 7)
+
+Data                               wide   ->   long
+-----------------------------------------------------------------------------
+Number of obs.                     4509   ->   31563
+Number of variables                   9   ->       4
+j variable (7 values)                     ->   slot
+xij variables:
+                           j1 j2 ... j7   ->   j
+-----------------------------------------------------------------------------
+
+. drop if j == ""
+(26,641 observations deleted)
+
+. bysort event j: keep if _n == 1
+(4,256 observations deleted)
+
+. keep event j
+
+. tempfile gj
+
+. quietly save `gj'
+
+. use `gev', clear
+
+. keep if !covered
+(363 observations deleted)
+
+. gen j = "unseen_" + string(event)
+
+. keep event j
+
+. append using `gj'
+(note: variable j was str10, now str20 to accommodate using data's values)
+
+. quietly save `gj', replace
+
+. * weekends with a Third Level panel
+. use "$data/event_level.dta", clear
+
+. keep if level == "third" & panel == 1
+(941 observations deleted)
+
+. keep event
+
+. gen byte gpanel = 1
+
+. tempfile gpl
+
+. quietly save `gpl'
+
+. 
+. * county x weekend, ranked by distance
+. use "$data/counties.dta", clear
+
+. cross using `gev'
+
+. gen double miles = 3958.8 * 2 * asin(sqrt( sin((elat - lat) * _pi / 360)^2 +           ///
+>     cos(lat * _pi / 180) * cos(elat * _pi / 180) * sin((elon - lon) * _pi / 360)^2 ))
+
+. gen double cost = 2 * miles * $PERMILE + cond(miles > $HOTELMI, $HOTEL, 0)
+
+. sort cid miles event
+
+. by cid: gen int k = _n
+
+. by cid: gen double cumcost = sum(cost)
+
+. by cid: gen double cumfee  = sum(efee)
+
+. keep cid state event k cumcost cumfee
+
+. tempfile gp
+
+. quietly save `gp'
+
+. * rank at which the 3rd different judge first shows up
+. joinby event using `gj'
+
+. collapse (min) k, by(cid j)
+
+. sort cid k j
+
+. by cid: gen int k3 = k[3]
+
+. by cid: keep if _n == 1
+(863,746 observations deleted)
+
+. keep cid k3
+
+. tempfile g3
+
+. quietly save `g3'
+
+. * rank of the first panel weekend
+. use `gp', clear
+
+. merge m:1 event using `gpl', keep(master match) nogen
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                     1,398,150
+        from master                 1,398,150  
+        from using                          0  
+
+    matched                           121,173  
+    -----------------------------------------
+
+. gen int kp = k if gpanel == 1
+(1,398,150 missing values generated)
+
+. collapse (min) kpan = kp, by(cid state)
+
+. merge 1:1 cid using `g3', nogen
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                             0
+    matched                             3,107  
+    -----------------------------------------
+
+. gen int kjudge = min(k3, kpan)
+
+. tempfile gk
+
+. quietly save `gk'
+
+. use `gp', clear
+
+. keep cid k cumcost cumfee
+
+. tempfile gc
+
+. quietly save `gc'
+
+. 
+. use `gk', clear
+
+. foreach s in typ hard {
+  2.     local R = cond("`s'" == "typ", $RIDES_TYP, $RIDES_HARD)
+  3.     gen int k = max(ceil(`R' / 2 / $SPW), kjudge)
+  4.     gen byte extra_`s' = k > ceil(`R' / 2 / $SPW)
+  5.     merge 1:1 cid k using `gc', keep(master match) nogen
+  6.     rename (k cumcost cumfee) (wk_`s' travel_`s' cumfee_`s')
+  7.     gen double fees_`s'  = max(`R' / 2, wk_`s' * $SPW) * cumfee_`s' / wk_`s'
+  8.     gen double total_`s' = fees_`s' + travel_`s'
+  9. }
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                             0
+    matched                             3,107  
+    -----------------------------------------
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                             0
+    matched                             3,107  
+    -----------------------------------------
+
+. quietly save "$data/counties_mercost.dta", replace
+
+. summarize total_typ fees_typ travel_typ total_hard, detail
+
+                          total_typ
+-------------------------------------------------------------
+      Percentiles      Smallest
+ 1%     1404.206       1266.367
+ 5%     1497.582        1288.64
+10%     1558.004       1298.862       Obs               3,107
+25%     1709.033       1300.327       Sum of Wgt.       3,107
+
+50%     2665.927                      Mean           2594.801
+                        Largest       Std. Dev.      906.1529
+75%     3111.352       5480.194
+90%     3857.081       5511.755       Variance       821113.1
+95%       4265.8       5706.635       Skewness       .6137553
+99%     5084.466       6268.575       Kurtosis         2.8135
+
+                          fees_typ
+-------------------------------------------------------------
+      Percentiles      Smallest
+ 1%      1242.36        1242.36
+ 5%      1242.36        1242.36
+10%      1242.36        1242.36       Obs               3,107
+25%      1360.17        1242.36       Sum of Wgt.       3,107
+
+50%      1388.73                      Mean           1476.631
+                        Largest       Std. Dev.      253.3997
+75%     1551.165        2875.04
+90%      1823.08        2875.04       Variance       64211.41
+95%      2156.28        2875.04       Skewness       2.075813
+99%      2266.95        2875.04       Kurtosis       7.730448
+
+                         travel_typ
+-------------------------------------------------------------
+      Percentiles      Smallest
+ 1%     40.16431              0
+ 5%     117.6393              0
+10%     170.1485              0       Obs               3,107
+25%     310.0883              0       Sum of Wgt.       3,107
+
+50%      1207.61                      Mean            1118.17
+                        Largest       Std. Dev.      816.4336
+75%     1679.237       3694.947
+90%     2165.942       3755.383       Variance       666563.9
+95%     2478.482        3802.67       Skewness       .4080037
+99%     3243.803       3806.371       Kurtosis        2.32835
+
+                         total_hard
+-------------------------------------------------------------
+      Percentiles      Smallest
+ 1%     2893.827       2646.415
+ 5%     3107.222       2656.482
+10%     3270.253        2704.37       Obs               3,107
+25%     3979.528       2738.407       Sum of Wgt.       3,107
+
+50%     5619.372                      Mean           5471.071
+                        Largest       Std. Dev.      1699.566
+75%     6366.969       11087.96
+90%     7764.522        11191.1       Variance        2888524
+95%     8599.761       11249.48       Skewness       .5017778
+99%      10093.9       11407.12       Kurtosis       3.009409
+
+. summarize extra_typ
+
+    Variable |        Obs        Mean    Std. Dev.       Min        Max
+-------------+---------------------------------------------------------
+   extra_typ |      3,107    .0485999    .2150648          0          1
+
+. _pctile total_typ, p(10 90)
+
+. display as result "10th / 90th percentile: " %6.0f r(r1) "  " %6.0f r(r2)
+10th / 90th percentile:   1558    3857
+
+. quietly summarize total_typ, detail
+
+. display as result "three levels, typical rider: " %7.0f 3 * r(p50)
+three levels, typical rider:    7998
+
+. preserve
+
+.     collapse (median) fees_typ travel_typ total_typ total_hard, by(state)
+
+.     format fees_typ travel_typ total_typ total_hard %7.0f
+
+.     list if inlist(state, "NJ", "FL", "CA", "TX", "CO", "KS", "MT", "ND"), noobs clean
+
+    state   fees_typ   travel~p   total_~p   total_~d  
+       CA       1453        341       1800       3602  
+       CO       2156       1477       3633       7418  
+       FL       1389        289       1678       3386  
+       KS       1551       1859       3237       6558  
+       MT       1474       2133       3607       7974  
+       ND       1551       3053       4604       9399  
+       NJ       1371        147       1523       3046  
+       TX       1242       1536       2779       5757  
+
+. restore
+
+. 
+. * ---- G.2  Chart: what does an MER cost where you live? (2_mer_cost.png) ---------
+. * All 48 states and DC, cheapest first. Entries = the state's median entries;
+. * travel = median total minus that (so the bar adds up to the median total).
+. * Expect: DC 1,460, NJ 1,520 ... SD 4,050, NM 4,290, ND 4,600
+. local D = char(36)
+
+. collapse (median) fees_typ total_typ total_hard, by(state)
+
+. gsort -total_typ state
+
+. gen y = _n
+
+. gen zero = 0
+
+. gen xl = total_typ + 60
+
+. gen xh = 6350
+
+. gen lab  = "`D'" + string(round(total_typ, 10), "%9.0fc")
+
+. gen labh = "`D'" + string(round(total_hard, 10), "%9.0fc")
+
+. gen str20 name = state
+
+. foreach p in "AL Alabama" "AZ Arizona" "AR Arkansas" "CA California" "CO Colorado" "CT Connecticut" ///
+>     "DE Delaware" "DC Washington DC" "FL Florida" "GA Georgia" "ID Idaho" "IL Illinois" "IN Indiana" ///
+>     "IA Iowa" "KS Kansas" "KY Kentucky" "LA Louisiana" "ME Maine" "MD Maryland" "MA Massachusetts"   ///
+>     "MI Michigan" "MN Minnesota" "MS Mississippi" "MO Missouri" "MT Montana" "NE Nebraska" "NV Nevada" ///
+>     "NH New Hampshire" "NJ New Jersey" "NM New Mexico" "NY New York" "NC North Carolina"             ///
+>     "ND North Dakota" "OH Ohio" "OK Oklahoma" "OR Oregon" "PA Pennsylvania" "RI Rhode Island"        ///
+>     "SC South Carolina" "SD South Dakota" "TN Tennessee" "TX Texas" "UT Utah" "VT Vermont"           ///
+>     "VA Virginia" "WA Washington" "WV West Virginia" "WI Wisconsin" "WY Wyoming" {
+  2.     replace name = substr("`p'", 4, .) if state == substr("`p'", 1, 2)
+  3. }
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+
+. list state fees_typ total_typ total_hard, noobs clean
+
+    state   fees_typ   total_typ   total_h~d  
+       ND   1551.165   4604.3398   9399.2749  
+       NM    2156.28   4291.1253   8765.2478  
+       SD   1551.165   4051.4718    8303.627  
+       WY    2156.28   3816.9669   8004.4192  
+       NE   1551.165   3689.2405   7703.4578  
+       CO    2156.28   3632.9623   7418.2096  
+       MT    1474.41   3606.9535   7974.1827  
+       AZ    2156.28   3493.8651   6741.5591  
+       KS   1551.165   3237.0293   6557.5032  
+       NV    1452.99   3094.9387   6315.6017  
+       IA   1551.165   3031.3027   6238.0428  
+       MN   1551.165   3027.8081   6164.0122  
+       UT    2156.28   2983.2184    6544.562  
+       MO   1551.165   2964.5693   5995.9272  
+       MI    1360.17   2957.4818   5949.6093  
+       AR    1242.36   2938.3225   6067.5768  
+       OR    1474.41   2898.9005   5831.4465  
+       LA    1242.36   2821.5629   6170.8469  
+       TX    1242.36   2778.7389   5757.2788  
+       IL    1448.23   2694.2733   5719.9064  
+       AL    1388.73   2687.4956   5850.0251  
+       MS    1242.36   2685.0201   5766.3911  
+       OK    1242.36   2660.0418   5478.5958  
+       ME    1520.82   2533.6453   5742.0949  
+       WI    1360.17   2507.3829   5503.5528  
+       WA    1474.41   2299.4937   5523.7055  
+       TN    1379.21    2230.921   5081.8842  
+       IN    1360.17   2176.2865   4891.5581  
+       NH    1774.29   2166.2468   3550.9781  
+       KY   1759.415   2162.4994   3456.7592  
+       ID    1474.41   2027.8801   5823.4772  
+       NY    1520.82   1890.8473   5118.4587  
+       VT    1520.82   1862.1777   4933.7671  
+       PA    1370.88   1830.4574   4575.1018  
+       CA    1452.99   1799.6668   3602.0536  
+       NC    1370.88   1796.1841     4254.17  
+       GA    1388.73    1776.269   4230.9498  
+       WV    1360.17   1756.2364    4630.511  
+       DE    1370.88    1715.746   3449.1764  
+       RI    1520.82   1708.4195   3490.9352  
+       CT    1520.82   1697.3419   3386.4516  
+       SC    1388.73   1692.7736   3441.0967  
+       OH    1360.17   1679.7881   3882.4404  
+       FL    1388.73   1678.0515   3386.0191  
+       MA    1520.82   1673.2672   3478.5576  
+       VA    1370.88   1657.2492   4398.9145  
+       MD    1370.88   1576.0532   3290.1405  
+       NJ    1370.88   1523.2314   3046.4627  
+       DC    1370.88   1459.3113   3027.9454  
+
+. local yl
+
+. forvalues i = 1/`=_N' {
+  2.     local yl `yl' `=y[`i']' "`=name[`i']'"
+  3. }
+
+. local ytop = _N + 1.3
+
+. twoway (rbar zero fees_typ y, horizontal barwidth(0.66) fcolor("$TERRA") lwidth(none))         ///
+>        (rbar fees_typ total_typ y, horizontal barwidth(0.66) fcolor("$SAND") lwidth(none))     ///
+>        (scatter y xl, msymbol(none) mlabel(lab) mlabpos(3) mlabgap(0) mlabcolor("$INK") mlabsize(small)) ///
+>        (scatter y xh, msymbol(none) mlabel(labh) mlabpos(9) mlabgap(0) mlabcolor("$GREY") mlabsize(small)), ///
+>     text(1 `=fees_typ[1]/2' "entries", color(white) size(vsmall))                             ///
+>     text(1 `=fees_typ[1]+(total_typ[1]-fees_typ[1])/2' "travel", color("$INK") size(vsmall))  ///
+>     text(`ytop' 6350 "{it:harder horse (about 14 rides)}", place(w) color("$GREY") size(vsmall)) ///
+>     ylabel(`yl', angle(0) noticks nogrid labcolor("$INK") labsize(vsmall)) yscale(range(0.4 `=_N+1.8') lcolor(none)) ytitle("") ///
+>     xlabel(none) xscale(range(0 6400) off) xtitle("")                                           ///
+>     title(`"{fontface "Lora":What does an MER cost where you live?}"', size(vlarge)           ///
+>           color("$INK") pos(11) justification(left) span)                                    ///
+>     subtitle("Entries and travel to earn one MER (one level), typical county in each state",  ///
+>           size(medium) color("$GREY") pos(11) justification(left) span)                      ///
+>     note("Typical rider: about 6 MER rides, 3 show weekends (1.2 shows each), at the nearest shows that add up to 3 different judges or a panel." ///
+>          "Entries at the typical fees in each show's USDF region (`D'350-600 a show, from 2025-26 prize lists; a guess where shows are few)." ///
+>          "Travel `D'1 a mile round trip, plus `D'300 hotel over 75 miles. Median county in each state. Recognized open shows, Oct 2025-Sep 2026." ///
+>          "New Hampshire and Kentucky: the typical county needs a 4th weekend to find a third judge.", ///
+>           size(vsmall) color("$GREY") pos(7) span)                                          ///
+>     caption(`"{fontface "Lora":Entries differ a little by region. The drive is what turns a `D'1,500 MER into a `D'4,600 one.}"', ///
+>           size(medium) color("$TERRA") pos(7) span)                                         ///
+>     $GFRAME xsize(12.8) ysize(17)
+
+. quietly graph export "$figs/2_mer_cost.png", replace width(1920)
+
+. 
+. 
+. /******************************************************************************
+>   H  WEIGHTING COUNTIES BY HORSES AND BY PEOPLE
+> ******************************************************************************/
+. * Counties treat an empty ranch county like a suburb. Here each county is
+. * weighted by its horses (2022 USDA Census of Agriculture, horses and ponies on
+. * farms; the 39 suppressed "(D)" counties get their state's median) or by its
+. * people. Counties are matched by state and name (accents and "County",
+. * "Parish" etc. dropped; Saint -> St).
+. * Expect: horses in counties with 4+ show weekends within 100 miles 56%, none
+. *   25%; people 78% / 9%. One MER, typical rider: horse-weighted median about
+. *   $2,270 (harder horse $5,110); median travel share about 0.32. Texas about
+. *   270,000 horses.
+. capture program drop ckey
+
+. program define ckey
+  1.     args newvar oldvar
+  2.     gen `newvar' = ustrlower(ustrregexra(ustrnormalize(`oldvar', "nfd"), "\p{M}", ""))
+  3.     replace `newvar' = ustrregexra(`newvar', "\b(county|parish|borough|census area|municipality)\b", "")
+  4.     replace `newvar' = subinstr(`newvar', "saint", "st", .)
+  5.     replace `newvar' = subinstr(`newvar', "st.", "st", .)
+  6.     replace `newvar' = ustrregexra(`newvar', "[^a-z]", "")
+  7. end
+
+. * state names -> postal codes
+. clear
+
+. input str20 sname str2 state
+
+                    sname      state
+  1. "alabama" "AL"
+  2. "arizona" "AZ"
+  3. "arkansas" "AR"
+  4. "california" "CA"
+  5. "colorado" "CO"
+  6. "connecticut" "CT"
+  7. "delaware" "DE"
+  8. "district of columbia" "DC"
+  9. "florida" "FL"
+ 10. "georgia" "GA"
+ 11. "idaho" "ID"
+ 12. "illinois" "IL"
+ 13. "indiana" "IN"
+ 14. "iowa" "IA"
+ 15. "kansas" "KS"
+ 16. "kentucky" "KY"
+ 17. "louisiana" "LA"
+ 18. "maine" "ME"
+ 19. "maryland" "MD"
+ 20. "massachusetts" "MA"
+ 21. "michigan" "MI"
+ 22. "minnesota" "MN"
+ 23. "mississippi" "MS"
+ 24. "missouri" "MO"
+ 25. "montana" "MT"
+ 26. "nebraska" "NE"
+ 27. "nevada" "NV"
+ 28. "new hampshire" "NH"
+ 29. "new jersey" "NJ"
+ 30. "new mexico" "NM"
+ 31. "new york" "NY"
+ 32. "north carolina" "NC"
+ 33. "north dakota" "ND"
+ 34. "ohio" "OH"
+ 35. "oklahoma" "OK"
+ 36. "oregon" "OR"
+ 37. "pennsylvania" "PA"
+ 38. "rhode island" "RI"
+ 39. "south carolina" "SC"
+ 40. "south dakota" "SD"
+ 41. "tennessee" "TN"
+ 42. "texas" "TX"
+ 43. "utah" "UT"
+ 44. "vermont" "VT"
+ 45. "virginia" "VA"
+ 46. "washington" "WA"
+ 47. "west virginia" "WV"
+ 48. "wisconsin" "WI"
+ 49. "wyoming" "WY"
+ 50. end
+
+. tempfile stnames
+
+. quietly save `stnames'
+
+. 
+. * horses
+. import delimited using "$raw/xwalks/`horses_file'", clear varnames(1) stringcols(_all) encoding(utf-8) bindquote(strict)
+(21 vars, 3,061 obs)
+
+. gen sname = ustrlower(state)
+
+. drop state
+
+. merge m:1 sname using `stnames', keep(match) nogen
+(note: variable sname was str14, now str20 to accommodate using data's values)
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                             0
+    matched                             3,052  
+    -----------------------------------------
+
+. gen double horses = real(subinstr(value, ",", "", .))
+(39 missing values generated)
+
+. bysort state: egen double hmed = median(horses)
+
+. replace horses = hmed if missing(horses)
+(39 real changes made)
+
+. ckey k county
+(0 real changes made)
+(10 real changes made)
+(5 real changes made)
+(194 real changes made)
+
+. collapse (sum) horses, by(state k)
+
+. tempfile hk
+
+. quietly save `hk'
+
+. * people
+. import delimited using "$raw/xwalks/`pop_file'", clear varnames(1) encoding(utf-8) bindquote(strict)
+(18 vars, 3,143 obs)
+
+. gen sname = ustrlower(stname)
+
+. merge m:1 sname using `stnames', keep(match) nogen
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                             0
+    matched                             3,109  
+    -----------------------------------------
+
+. ckey k ctyname
+(3,066 real changes made)
+(0 real changes made)
+(26 real changes made)
+(3,109 real changes made)
+
+. collapse (sum) people = tot_pop, by(state k)
+
+. tempfile pk
+
+. quietly save `pk'
+
+. 
+. use "$data/counties_show.dta", clear
+
+. ckey k county
+(0 real changes made)
+(25 real changes made)
+(0 real changes made)
+(223 real changes made)
+
+. merge m:1 state k using `hk', keep(master match) nogen
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                            56
+        from master                        56  
+        from using                          0  
+
+    matched                             3,051  
+    -----------------------------------------
+
+. merge m:1 state k using `pk', keep(master match) nogen
+(note: variable k was str21, now str27 to accommodate using data's values)
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                             3
+        from master                         3  
+        from using                          0  
+
+    matched                             3,104  
+    -----------------------------------------
+
+. replace horses = 0 if missing(horses)
+(56 real changes made)
+
+. replace people = 0 if missing(people)
+(3 real changes made)
+
+. merge 1:1 cid using "$data/counties_mercost.dta", nogen keepusing(total_typ total_hard travel_typ)
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                             0
+    matched                             3,107  
+    -----------------------------------------
+
+. quietly save "$data/counties_weighted.dta", replace
+
+. count if horses > 0
+  3,051
+
+. gen byte none100 = w100 == 0
+
+. gen byte four100 = w100 >= 4
+
+. gen double tshare = travel_typ / total_typ
+
+. foreach wt in horses people {
+  2.     display as result _n "---- weighted by `wt' ----"
+  3.     summarize none100 four100 [aw = `wt']
+  4.     _pctile total_typ [aw = `wt'], p(50)
+  5.     display as result "median MER cost, typical rider: " %6.0f r(r1)
+  6.     _pctile total_hard [aw = `wt'], p(50)
+  7.     display as result "median MER cost, harder horse:  " %6.0f r(r1)
+  8.     _pctile tshare [aw = `wt'], p(50)
+  9.     display as result "median travel share: " %4.2f r(r1)
+ 10. }
+
+---- weighted by horses ----
+
+    Variable |     Obs      Weight        Mean   Std. Dev.       Min        Max
+-------------+-----------------------------------------------------------------
+     none100 |   3,051     2422824    .2448696   .4300804          0          1
+     four100 |   3,051     2422824    .5628523   .4961152          0          1
+median MER cost, typical rider:   2274
+median MER cost, harder horse:    5112
+median travel share: 0.32
+
+---- weighted by people ----
+
+    Variable |     Obs      Weight        Mean   Std. Dev.       Min        Max
+-------------+-----------------------------------------------------------------
+     none100 |   3,104   311719257    .0924675   .2897315          0          1
+     four100 |   3,104   311719257    .7823263   .4127308          0          1
+median MER cost, typical rider:   1661
+median MER cost, harder horse:    3501
+median travel share: 0.14
+
+. preserve
+
+.     collapse (sum) horses, by(state)
+
+.     gsort -horses
+
+.     list in 1/6, noobs clean
+
+    state   horses  
+       TX   273554  
+       KY   111402  
+       OK   100916  
+       CA    95330  
+       OH    91418  
+       FL    84221  
+
+. restore
+
+. 
+. 
+. /******************************************************************************
+>   D  IS IT GETTING WORSE? SHOWS OVER TIME, 2013-2026
+> ******************************************************************************/
+. * Show locations only (judges need results, which are thin before ~2021).
+. * Per year: competitions, towns hosting them, and how far the typical county
+. * is from its nearest show. The list changes in 2025 (competition list -> competition calendar).
+. * Expect: competitions about 690-730 a year (2020: 390); towns 188 (2013),
+. *   185-194 in 2013-2019, 166-175 in 2021-2026 (166 in 2026); median county
+. *   about 67-72 miles every year but 2020 (88); counties with no show within
+. *   100 miles 29% (2013) to 32% (2026), 44% in 2020
+. 
+. use "$data/comps_over_time.dta", clear
+
+. gen double tla = round(lat, 0.01)
+
+. gen double tlo = round(lon, 0.01)
+
+. egen town = group(tla tlo)
+
+. bysort yr town: gen byte newtown = _n == 1
+
+. preserve
+
+.     collapse (count) comps = lat (sum) towns = newtown, by(yr)
+
+.     tempfile cnt
+
+.     quietly save `cnt'
+
+. restore
+
+. keep if newtown
+(7,135 observations deleted)
+
+. keep yr lat lon
+
+. rename (lat lon) (tlat tlon)
+
+. tempfile tw
+
+. quietly save `tw'
+
+. use "$data/counties.dta", clear
+
+. cross using `tw'
+
+. gen double miles = 3958.8 * 2 * asin(sqrt( sin((tlat - lat) * _pi / 360)^2 +           ///
+>     cos(lat * _pi / 180) * cos(tlat * _pi / 180) * sin((tlon - lon) * _pi / 360)^2 ))
+
+. collapse (min) near = miles, by(yr cid)
+
+. gen byte over100 = near > 100
+
+. collapse (median) county_median_mi = near (mean) over100, by(yr)
+
+. merge 1:1 yr using `cnt', nogen
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                             0
+    matched                                14  
+    -----------------------------------------
+
+. format county_median_mi %4.0f
+
+. format over100 %4.2f
+
+. list yr comps towns county_median_mi over100, noobs clean
+
+      yr   comps   towns   county~i   over100  
+    2013     690     188         69      0.29  
+    2014     686     187         69      0.29  
+    2015     723     194         68      0.29  
+    2016     720     192         70      0.30  
+    2017     715     187         70      0.30  
+    2018     721     187         68      0.29  
+    2019     730     185         67      0.29  
+    2020     390     109         88      0.43  
+    2021     714     174         70      0.30  
+    2022     703     169         70      0.30  
+    2023     724     175         67      0.29  
+    2024     693     171         68      0.29  
+    2025     690     167         71      0.31  
+    2026     687     166         72      0.32  
+
+. 
+. * ---- D.2  Chart: is the desert growing? (3_over_time.png) ----------------------
+. gen pct100 = 100 * over100
+
+. quietly summarize towns if yr == 2013
+
+. local t13 = r(mean)
+
+. quietly summarize towns if yr == 2026
+
+. local t26 = r(mean)
+
+. quietly summarize pct100 if yr == 2013
+
+. local p13 = round(r(mean))
+
+. quietly summarize pct100 if yr == 2026
+
+. local p26 = round(r(mean))
+
+. twoway (connected towns yr if yr != 2020, lcolor("$GREEN") mcolor("$GREEN") lwidth(thick) msize(small)) ///
+>        (scatter towns yr if yr == 2020, msymbol(Oh) mcolor("$GREEN")),                              ///
+>     xline(2024.5, lpattern(dot) lcolor("$RULE"))                                                    ///
+>     text(`=`t13'+10' 2013 "`t13'", color("$GREEN") size(medium))                                   ///
+>     text(`=`t26'+10' 2026 "`t26'", color("$GREEN") size(medium))                                   ///
+>     text(109 2020.3 "{it:2020 (COVID)}", place(e) color("$GREY") size(small))                       ///
+>     ylabel(0(50)200, angle(0) grid glcolor("$GRID") labcolor("$GREY") noticks) yscale(lcolor(none)) ytitle("") ///
+>     xlabel(2013 2016 2019 2022 2026, labcolor("$GREY") noticks) xscale(lcolor("$RULE")) xtitle("")  ///
+>     title("{bf:Towns hosting at least one show}", size(medium) color("$INK") pos(11) justification(left)) ///
+>     $GFRAME name(g1, replace) nodraw
+
+. twoway (connected pct100 yr if yr != 2020, lcolor("$TERRA") mcolor("$TERRA") lwidth(thick) msize(small)) ///
+>        (scatter pct100 yr if yr == 2020, msymbol(Oh) mcolor("$TERRA")),                             ///
+>     xline(2024.5, lpattern(dot) lcolor("$RULE"))                                                    ///
+>     text(`=`p13'+3' 2013 "`p13'%", color("$TERRA") size(medium))                                   ///
+>     text(`=`p26'+3' 2026 "`p26'%", color("$TERRA") size(medium))                                   ///
+>     text(44 2020.3 "{it:2020 (COVID)}", place(e) color("$GREY") size(small))                        ///
+>     ylabel(0 "0%" 10 "10%" 20 "20%" 30 "30%" 40 "40%", angle(0) grid glcolor("$GRID") labcolor("$GREY") noticks) ///
+>     yscale(range(0 45) lcolor(none)) ytitle("")                                                     ///
+>     xlabel(2013 2016 2019 2022 2026, labcolor("$GREY") noticks) xscale(lcolor("$RULE")) xtitle("")  ///
+>     title("{bf:Counties with no show within 100 miles}", size(medium) color("$INK") pos(11) justification(left)) ///
+>     $GFRAME name(g2, replace) nodraw
+
+. graph combine g1 g2, rows(1)                                                                        ///
+>     title(`"{fontface "Lora":Is the desert growing?}"', size(vlarge) color("$INK") pos(11) justification(left) span) ///
+>     subtitle("Recognized shows in the lower 48, 2013-2026", size(medium) color("$GREY") pos(11) justification(left) span) ///
+>     note("2013-2024: competition list; 2025-26: competition calendar (dotted line), so read the last step with care. Breed-restricted and cancelled shows left out.", ///
+>          size(vsmall) color("$GREY") pos(7) span)                                                  ///
+>     caption(`"{fontface "Lora":Same number of shows, held in fewer places. The rural gap was always there.}"', ///
+>          size(medium) color("$TERRA") pos(7) span)                                                 ///
+>     graphregion(color("$BG")) xsize(12.8) ysize(7.2)
+
+. quietly graph export "$figs/3_over_time.png", replace width(1920)
+
+. 
+. * the states that lost the most (towns hosting shows)
+. use "$data/comps_over_time.dta", clear
+
+. gen double tla = round(lat, 0.01)
+
+. gen double tlo = round(lon, 0.01)
+
+. bysort state yr tla tlo: keep if _n == 1
+(7,135 observations deleted)
+
+. collapse (count) towns = lat, by(state yr)
+
+. list if inlist(state, "MT", "KS", "NE", "WY", "NM", "VT"), noobs sepby(state)
+
+  +----------------------+
+  |   yr   state   towns |
+  |----------------------|
+  | 2013      KS       2 |
+  | 2014      KS       1 |
+  | 2015      KS       1 |
+  | 2016      KS       1 |
+  | 2017      KS       1 |
+  | 2018      KS       2 |
+  | 2019      KS       1 |
+  | 2026      KS       1 |
+  |----------------------|
+  | 2013      MT       3 |
+  | 2014      MT       2 |
+  | 2015      MT       2 |
+  | 2016      MT       2 |
+  | 2017      MT       4 |
+  | 2018      MT       5 |
+  | 2019      MT       4 |
+  | 2021      MT       2 |
+  | 2022      MT       2 |
+  | 2023      MT       2 |
+  | 2024      MT       2 |
+  | 2025      MT       2 |
+  | 2026      MT       2 |
+  |----------------------|
+  | 2013      NE       1 |
+  | 2014      NE       1 |
+  | 2015      NE       2 |
+  | 2016      NE       2 |
+  | 2017      NE       2 |
+  | 2018      NE       2 |
+  | 2019      NE       2 |
+  | 2021      NE       1 |
+  | 2022      NE       1 |
+  | 2023      NE       2 |
+  | 2024      NE       1 |
+  | 2025      NE       1 |
+  | 2026      NE       1 |
+  |----------------------|
+  | 2013      NM       2 |
+  | 2014      NM       2 |
+  | 2015      NM       1 |
+  | 2016      NM       1 |
+  | 2017      NM       1 |
+  | 2018      NM       2 |
+  | 2019      NM       1 |
+  | 2021      NM       1 |
+  | 2022      NM       1 |
+  | 2023      NM       1 |
+  | 2024      NM       2 |
+  | 2025      NM       2 |
+  | 2026      NM       1 |
+  |----------------------|
+  | 2013      VT       2 |
+  | 2014      VT       2 |
+  | 2015      VT       2 |
+  | 2016      VT       2 |
+  | 2017      VT       2 |
+  | 2018      VT       2 |
+  | 2019      VT       2 |
+  | 2020      VT       1 |
+  | 2021      VT       2 |
+  | 2022      VT       1 |
+  | 2023      VT       1 |
+  | 2024      VT       1 |
+  | 2025      VT       1 |
+  | 2026      VT       1 |
+  |----------------------|
+  | 2013      WY       1 |
+  | 2014      WY       1 |
+  | 2015      WY       1 |
+  | 2017      WY       1 |
+  | 2018      WY       1 |
+  | 2019      WY       2 |
+  | 2021      WY       2 |
+  | 2022      WY       2 |
+  | 2023      WY       2 |
+  | 2024      WY       1 |
+  | 2025      WY       1 |
+  +----------------------+
+
+. 
+. 
+. /******************************************************************************
+>   E  WHERE DO RIDERS LIVE? (not in the post)
+> ******************************************************************************/
+. * The only rider locations in the data are states (rider awards since
+. * 2017, as a stand-in for where competitive riders live). Two bounds:
+. *   worst case: riders spread evenly over their state's counties
+. *   best case:  riders live in the towns that host shows (C.2)
+. * Expect (Third Level): worst case 11% of riders are 150+ miles from three
+. *   judges, 50% 50-150, 39% within 50; only about 1% of riders live in the
+. *   five states where the typical county is 150+ miles out (MT ND SD NM WY)
+. 
+. use "$data/counties_reach.dta", clear
+
+. gen byte far  = reach > 150
+
+. gen byte mid  = reach > 50 & reach <= 150
+
+. gen byte near = reach <= 50
+
+. collapse (mean) far mid near (median) med = reach, by(state)
+
+. merge 1:1 state using "$data/awards_state.dta", keep(master match) nogen
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                             0
+    matched                                49  
+    -----------------------------------------
+
+. replace awards = 0 if missing(awards)
+(0 real changes made)
+
+. quietly summarize awards
+
+. local tot = r(sum)
+
+. foreach v in far mid near {
+  2.     gen double w_`v' = `v' * awards
+  3.     quietly summarize w_`v'
+  4.     display as result "riders `v' (worst case): " %4.3f r(sum) / `tot'
+  5. }
+riders far (worst case): 0.110
+riders mid (worst case): 0.499
+riders near (worst case): 0.391
+
+. quietly summarize awards if med > 150
+
+. display as result "share of riders in states where the typical county is 150+ miles out: " %4.3f r(sum) / `tot'
+share of riders in states where the typical county is 150+ miles out: 0.012
+
+. gsort -far
+
+. format far mid near %4.2f
+
+. format med %4.0f
+
+. list state far med awards in 1/15, noobs clean
+
+    state    far   med   awards  
+       NM   1.00   258       76  
+       ND   1.00   359       13  
+       SD   0.91   234       24  
+       MT   0.88   226       93  
+       WY   0.57   181       17  
+       KS   0.48   145       72  
+       NE   0.42   128       58  
+       AR   0.41   141       61  
+       NV   0.41   141      178  
+       TX   0.40   106     1007  
+       MI   0.37   120      603  
+       CO   0.30   112      533  
+       MN   0.25   101      376  
+       LA   0.20   113      112  
+       UT   0.17    82      188  
+
+. 
+. /******************************************************************************
+>   F  BREED SHOWS ADDED BACK (not in the post)
+> ******************************************************************************/
+. * S.1 again, with breed-restricted shows added back (events_breed.dta).
+. * Expect: 538 show weekends (497 without; 530 vs 489 in the lower 48);
+. *   counties with 4+ show weekends within 100 miles 49% (47%); within 50 miles of a show
+. *   35% (33%); over 150 miles 13.5% (14.5%); travel for a 4-show season,
+. *   median county, about $1,570 ($1,770)
+. * The MER line of the appendix table (19% vs 20%) needs a full rerun with
+. * global BREED = 1 (see C.4).
+. showdesert "$data/events_breed.dta" "$data/counties_show_breed.dta"
+(8 observations deleted)
+(1,634,282 missing values generated)
+
+. use "$data/counties_show_breed.dta", clear
+
+. foreach c in "w100 >= 4" "near <= 50" "near > 150" {
+  2.     quietly count if `c'
+  3.     display as result "with breed shows, `c': " %5.3f r(N) / _N
+  4. }
+with breed shows, w100 >= 4: 0.493
+with breed shows, near <= 50: 0.353
+with breed shows, near > 150: 0.135
+
+. summarize cost4, detail
+
+                          (sum) c4
+-------------------------------------------------------------
+      Percentiles      Smallest
+ 1%     69.79262              0
+ 5%     169.2503              0
+10%     245.0956              0       Obs               3,107
+25%       435.98       9.501969       Sum of Wgt.       3,107
+
+50%     1567.842                      Mean            1491.76
+                        Largest       Std. Dev.      1055.838
+75%     2220.923       5051.313
+90%     2802.908       5098.808       Variance        1114793
+95%     3242.128       5099.558       Skewness       .4511611
+99%     4381.461       5180.378       Kurtosis       2.559617
+
+. 
+. log close
+      name:  <unnamed>
+       log:  <output folder>/show_desert.log
+  log type:  text
+ closed on:  17 Dec 2026, 17:16:53
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
