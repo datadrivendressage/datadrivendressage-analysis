@@ -19,3 +19,13 @@ These analyses are independent and are not affiliated with USDF or USEF. Raw sho
 | 2026-12-16 | [Does the judge matter?](https://datadrivendressage.substack.com/p/does-the-judge-matter) | [2026-12-16-2_does-the-judge-matter](posts/2026-12-16-2_does-the-judge-matter) |
 | 2026-12-17 | [Does the New MER mean you just buy a fancy warmblood?](https://datadrivendressage.substack.com/p/does-the-new-mer-mean-you-just-buy) | [2026-12-17_buy-the-warmblood](posts/2026-12-17_buy-the-warmblood) |
 | 2026-12-17 | [Preventing the “Dressage Disaster”: Does Meeting the MER Mean You're Ready to Move Up?](https://datadrivendressage.substack.com/p/preventing-the-dressage-disaster) | [2026-12-17-2_moving-up](posts/2026-12-17-2_moving-up) |
+
+## Disclaimer
+
+All analyses are independent and not affiliated with or endorsed by USDF or USEF. Results are reported ONLY in aggregate. No individual records, score sheets, or original content are published. All conclusions are my own, and calculations were done in Claude; Stata code is posted here.
+
+**Work in progress.** The underlying data (publicly posted results from select recognized shows) is still being collected and cleaned. Numbers in posts reflect the data available when each post was written and may change slightly as more results are added. Any changes to published numbers will be noted.
+
+**About this code.** Do-files are shared so readers can see exactly how each number was calculated. They are written for Stata 16. File paths are placeholders, and the raw data files are not included.
+
+**Found an error?** Please open an issue. I'll check it and post a correction if needed.
