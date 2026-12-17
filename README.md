@@ -3,8 +3,6 @@
 Code and logs behind the posts on [datadrivendressage](https://datadrivendressage.substack.com).
 Each post has its own folder, named by publish date. Inside is the Stata do-file and the log it produced. The posts before "Does the judge matter?" share one folder.
 
-These analyses are independent and are not affiliated with USDF or USEF. Raw show data is not included.
-
 | Date | Post | Folder |
 |---|---|---|
 | 2026-12-14 | [Part 1: The new MER rule: how high is the bar? The data on judges](https://datadrivendressage.substack.com/p/the-new-mer-rule-how-high-is-the) | [2026-12-14_to_2026-12-16_earlier-posts](posts/2026-12-14_to_2026-12-16_earlier-posts) |
