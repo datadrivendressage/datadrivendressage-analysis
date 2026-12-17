@@ -1,6 +1,6 @@
-# What happens right after riders move up?
+# Preventing the “Dressage Disaster”: Does Meeting the MER Mean You're Ready to Move Up?
 
-Post: (link added once the post is published)
+Post: https://datadrivendressage.substack.com/p/preventing-the-dressage-disaster
 
 Published: 2026-12-17
 
