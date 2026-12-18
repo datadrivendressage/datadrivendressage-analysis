@@ -1,0 +1,1856 @@
+------------------------------------------------------------------------------------------
+      name:  <unnamed>
+       log:  D:/datadrivendressage/output/horsecosts/logs/horse_costs.log
+  log type:  text
+ opened on:  18 Dec 2026, 10:51:23
+
+. 
+. * a dollar amount; PDF text often splits digits ("$ 4 5 .00" = 45).
+. * The dollar sign is written as char(36) so Stata never reads it as a macro.
+. global AMTR = "[" + char(36) + "]\s*([0-9](?:\s?[0-9]){0,3})(?:\s?\.\s?[0-9]\s?[0-9])?"
+
+. global DOLRX = "[" + char(36) + "]"
+
+. 
+. /******************************************************************************
+>   PART 1: RAW PULL
+> ******************************************************************************/
+. * RAW PULL: START (the only place the raw file names appear)
+. local fees1_file    "source1_fees_2017_2027.csv"
+
+. local fees2_file    "source2_fees_2019_2026.csv"
+
+. 
+. * ---- 1.1  Source 2 ------------------------------------------------------------
+. import delimited using "$raw/costs - prize lists/`fees2_file'", ///
+>     clear varnames(1) stringcols(_all) encoding(utf-8) bindquote(strict) maxquotedrows(u
+> nlimited)
+(13 vars, 8,670 obs)
+
+. drop if ustrregexm(series, "\[S,")       // schooling shows are tagged [S,..]; keep reco
+> gnized [R,..]
+(101 observations deleted)
+
+. gen fshow = "b" + show_id + "_" + year
+
+. destring year, replace
+year: all characters numeric; replaced as int
+
+. gen state = ustrregexs(1) if ustrregexm(series, "\[[^,\]]*,\s*([A-Z][A-Z])\]")
+
+. gen org   = "b"
+
+. gen sname = series
+
+. keep fshow org year state sname line
+
+. tempfile f2
+
+. quietly save `f2'
+
+. 
+. * ---- 1.2  Source 1 ------------------------------------------------------------
+. import delimited using "$raw/costs - prize lists/`fees1_file'", ///
+>     clear varnames(1) stringcols(_all) encoding(utf-8) bindquote(strict) maxquotedrows(u
+> nlimited)
+(12 vars, 66,669 obs)
+
+. * RAW PULL: END
+. keep if cancelled == "no" & likely_schooling == "no"
+(1,696 observations deleted)
+
+. gen year = real(substr(start_date, 1, 4))
+
+. * one show = organizer + show id + start date (show ids repeat across organizers)
+. gen fshow = "a" + organizer_id + "_" + event_or_show_id + "_" + start_date
+
+. gen org   = "a" + organizer_id
+
+. gen sname = name
+
+. * state: a 2-letter code at the end ("Lexington, VA", "Allentown NJ 08501"),
+. * else a state name, else the organizer's most common state
+. gen loc = ustrtrim(location)
+(371 missing values generated)
+
+. replace loc = ustrtrim(ustrregexra(loc, "\.+$", ""))
+(361 real changes made)
+
+. gen state = ustrupper(ustrregexs(1)) if ustrregexm(loc, "(?:,|\s)\s*([A-Za-z][A-Za-z])(?
+> :\s+[0-9]{5})?$")
+(8,481 missing values generated)
+
+. local codes AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO M
+> T NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY DC
+
+. gen byte okst = 0
+
+. foreach s of local codes {
+  2.     replace okst = 1 if state == "`s'"
+  3. }
+(168 real changes made)
+(0 real changes made)
+(0 real changes made)
+(0 real changes made)
+(827 real changes made)
+(1,355 real changes made)
+(2,283 real changes made)
+(0 real changes made)
+(2,405 real changes made)
+(1,419 real changes made)
+(0 real changes made)
+(785 real changes made)
+(10 real changes made)
+(0 real changes made)
+(406 real changes made)
+(212 real changes made)
+(793 real changes made)
+(175 real changes made)
+(249 real changes made)
+(1,170 real changes made)
+(1,201 real changes made)
+(1,766 real changes made)
+(1,650 real changes made)
+(954 real changes made)
+(1,648 real changes made)
+(0 real changes made)
+(433 real changes made)
+(818 real changes made)
+(222 real changes made)
+(4,299 real changes made)
+(1,076 real changes made)
+(4,932 real changes made)
+(2,492 real changes made)
+(0 real changes made)
+(2,158 real changes made)
+(3,141 real changes made)
+(1,107 real changes made)
+(516 real changes made)
+(178 real changes made)
+(1,363 real changes made)
+(0 real changes made)
+(858 real changes made)
+(53 real changes made)
+(28 real changes made)
+(249 real changes made)
+(5,352 real changes made)
+(4,958 real changes made)
+(75 real changes made)
+(2,567 real changes made)
+(108 real changes made)
+(0 real changes made)
+
+. replace state = "" if !okst
+(33 real changes made)
+
+. drop okst
+
+. * state names, longest first (West Virginia before Virginia)
+. local names `" "DC|District of Columbia" "NH|New Hampshire" "NC|North Carolina" "SC|Sout
+> h Carolina" "WV|West Virginia" "MA|Massachusetts" "ND|North Dakota" "SD|South Dakota" "C
+> T|Connecticut" "MS|Mississippi" "PA|Pennsylvania" "RI|Rhode Island" "CA|California" "LA|
+> Louisiana" "MN|Minnesota" "TN|Tennessee" "WA|Washington" "WI|Wisconsin" "AR|Arkansas" "C
+> O|Colorado" "DE|Delaware" "IL|Illinois" "KY|Kentucky" "MD|Maryland" "MI|Michigan" "MO|Mi
+> ssouri" "NE|Nebraska" "NJ|New Jersey" "NM|New Mexico" "OK|Oklahoma" "VA|Virginia" "AL|Al
+> abama" "AZ|Arizona" "FL|Florida" "GA|Georgia" "IN|Indiana" "MT|Montana" "NV|Nevada" "NY|
+> New York" "VT|Vermont" "WY|Wyoming" "AK|Alaska" "HI|Hawaii" "ID|Idaho" "KS|Kansas" "ME|M
+> aine" "OR|Oregon" "TX|Texas" "IA|Iowa" "OH|Ohio" "UT|Utah" "'
+
+. foreach p of local names {
+  2.     local c = substr("`p'", 1, 2)
+  3.     local n = substr("`p'", 4, .)
+  4.     replace state = "`c'" if state == "" & ustrregexm(loc, "(?i)\b`n'\b")
+  5. }
+(0 real changes made)
+(0 real changes made)
+(0 real changes made)
+(88 real changes made)
+(0 real changes made)
+(0 real changes made)
+(0 real changes made)
+(0 real changes made)
+(0 real changes made)
+(0 real changes made)
+(0 real changes made)
+(0 real changes made)
+(0 real changes made)
+(0 real changes made)
+(0 real changes made)
+(92 real changes made)
+(34 real changes made)
+(0 real changes made)
+(0 real changes made)
+(1,212 real changes made)
+(0 real changes made)
+(0 real changes made)
+(0 real changes made)
+(0 real changes made)
+(0 real changes made)
+(32 real changes made)
+(0 real changes made)
+(33 real changes made)
+(0 real changes made)
+(0 real changes made)
+(0 real changes made)
+(0 real changes made)
+(0 real changes made)
+(0 real changes made)
+(269 real changes made)
+(0 real changes made)
+(354 real changes made)
+(0 real changes made)
+(0 real changes made)
+(0 real changes made)
+(91 real changes made)
+(0 real changes made)
+(0 real changes made)
+(0 real changes made)
+(78 real changes made)
+(0 real changes made)
+(104 real changes made)
+(0 real changes made)
+(0 real changes made)
+(399 real changes made)
+(0 real changes made)
+
+. preserve
+
+.     keep if state != ""
+(5,728 observations deleted)
+
+.     bysort fshow: keep if _n == 1
+(58,244 observations deleted)
+
+.     bysort org: egen st_org = mode(state), minmode
+
+.     bysort org: keep if _n == 1
+(938 observations deleted)
+
+.     keep org st_org
+
+.     tempfile om
+
+.     quietly save `om'
+
+. restore
+
+. merge m:1 org using `om', keep(master match) nogen
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                           836
+        from master                       836  
+        from using                          0  
+
+    matched                            64,137  
+    -----------------------------------------
+
+. replace state = st_org if state == ""
+(4,892 real changes made)
+
+. keep fshow org year state sname line
+
+. append using `f2'
+
+. keep if inrange(year, 2018, 2026)
+(156 observations deleted)
+
+. replace line = "" if missing(line)
+(0 real changes made)
+
+. gen strL L = ustrregexra(line, "[\x{2010}\x{2011}\x{2013}]", "-")
+
+. gen long lid = _n
+
+. quietly save "$data/fee_lines.dta", replace
+
+. * Expect: prize lists by year 2018-2026: 28 40 35 95 119 177 248 251 218; 42 states
+. preserve
+
+.     bysort fshow: keep if _n == 1
+(72,175 observations deleted)
+
+.     tab year
+
+       year |      Freq.     Percent        Cum.
+------------+-----------------------------------
+       2018 |         28        2.31        2.31
+       2019 |         40        3.30        5.62
+       2020 |         35        2.89        8.51
+       2021 |         95        7.84       16.35
+       2022 |        119        9.83       26.18
+       2023 |        177       14.62       40.79
+       2024 |        248       20.48       61.27
+       2025 |        251       20.73       82.00
+       2026 |        218       18.00      100.00
+------------+-----------------------------------
+      Total |      1,211      100.00
+
+.     quietly levelsof state, local(sts)
+
+.     display as result "states: " wordcount(`"`sts'"')
+states: 42
+
+. restore
+
+. 
+. /******************************************************************************
+>   A  FEES PER PRIZE LIST
+> ******************************************************************************/
+. * firstamt: on the lines in memory (L), the first dollar amount after the
+. * keyword (class lines: anywhere in the line, with add-ons like "+$20",
+. * "GAIG $20" removed) that is within [lo, hi]. Stops (no fee) if an excluded
+. * word comes before the amount. Class lines use only the first amount.
+. * Makes v.
+. capture program drop firstamt
+
+. program define firstamt
+  1.     args kw exc lo hi cls
+  2.     gen strL kwt = ustrregexs(0) if ustrregexm(L, "(?i)`kw'")
+  3.     gen long kpos = ustrpos(L, kwt)
+  4.     gen strL t = L
+  5.     if `cls' quietly replace t = ustrregexra(L, "(?i)(\+|gaig|swdc|qualif\w*|usdf q\w
+> *|add\w*)\s*$AMTR", "")
+  6.     gen long off = cond(`cls', 0, kpos - 1)
+  7.     gen strL rest = usubstr(t, off + 1, .)
+  8.     gen double v = .
+  9.     gen byte done = 0
+ 10.     gen byte anyamt = 0
+ 11.     forvalues k = 1/10 {
+ 12.         quietly {
+ 13.         gen strL m = ustrregexs(0) if !done & ustrregexm(rest, "$AMTR")
+ 14.         gen strL g = ustrregexs(1) if !done & ustrregexm(rest, "$AMTR")
+ 15.         replace done = 1 if m == ""
+ 16.         replace anyamt = 1 if m != ""
+ 17.         gen long mp = ustrpos(rest, m) if m != ""
+ 18.         gen double a = real(subinstr(g, " ", "", .)) if m != ""
+ 19.         gen byte ex = 0
+ 20.         if `"`exc'"' != "" replace ex = ustrregexm(usubstr(t, 1, off + mp - 1), "(?i)
+> `exc'") if m != ""
+ 21.         replace done = 1 if m != "" & ex
+ 22.         replace v = a if m != "" & !ex & inrange(a, `lo', `hi')
+ 23.         replace done = 1 if m != "" & inrange(a, `lo', `hi')
+ 24.         if `cls' replace done = 1 if m != ""
+ 25.         replace off = off + mp - 1 + ustrlen(m) if !done
+ 26.         replace rest = usubstr(t, off + 1, .) if !done
+ 27.         drop m g mp a ex
+ 28.         }
+ 29.     }
+ 30.     if `cls' {
+ 31.         * "Third Level Test 3 Open 55 GAIG + $15": the fee has no $ sign
+.         quietly {
+ 32.         gen strL y = ustrregexs(0) if !anyamt & ustrregexm(L, "(?<![0-9.$])([0-9]{2,3
+> })(?:\.00)?\s+$DOLRX\s*[0-9]")
+ 33.         gen double yv = real(ustrregexs(1)) if y != "" & ustrregexm(y, "^([0-9]{2,3})
+> ")
+ 34.         gen byte yex = 0
+ 35.         if `"`exc'"' != "" replace yex = ustrregexm(usubstr(L, 1, ustrpos(L, y) - 1),
+>  "(?i)`exc'") if y != ""
+ 36.         replace v = yv if y != "" & !yex & inrange(yv, `lo', `hi')
+ 37.         drop y yv yex
+ 38.         }
+ 39.     }
+ 40.     drop kwt kpos t off rest done anyamt
+ 41. end
+
+. 
+. * showfee: name, keyword, exclusions, lo, hi, how to combine within a show
+. * (median / max / mode), longest line, class rule (0/1)
+. capture program drop showfee
+
+. program define showfee
+  1.     args name kw exc lo hi how maxlen cls
+  2.     use "$data/fee_lines.dta", clear
+  3.     quietly keep if ustrregexm(L, "(?i)`kw'") & ustrlen(L) < `maxlen'
+  4.     firstamt `"`kw'"' `"`exc'"' `lo' `hi' `cls'
+  5.     quietly keep if !missing(v)
+  6.     if "`how'" == "mode" {
+  7.         bysort fshow: egen double `name' = mode(v), maxmode
+  8.         bysort fshow: keep if _n == 1
+  9.     }
+ 10.     else collapse (`how') `name' = v, by(fshow)
+ 11.     keep fshow `name'
+ 12.     merge 1:1 fshow using "$data/fee_shows.dta", nogen
+ 13.     quietly save "$data/fee_shows.dta", replace
+ 14. end
+
+. 
+. * ---- A.1  One row per prize list ---------------------------------------------
+. use "$data/fee_lines.dta", clear
+
+. bysort fshow (lid): keep if _n == 1
+(72,175 observations deleted)
+
+. keep fshow org year state sname
+
+. quietly save "$data/fee_shows.dta", replace
+
+. 
+. * ---- A.2  The fees ------------------------------------------------------------
+. local XC "choice|toc|freestyle|musical|pas de|quadrille|western|eventing|para|young hors
+> e|materiale|dshb|equitation|seat|intro|fei|prix|intermediate|grand|basic|level \d|pony|s
+> ponsor|donation|post entry|late|change|scratch"
+
+. local LV "\s*level\s*(,|-)?\s*(test|tests|\d|one|two|three)"
+
+. showfee cls_rng "training(\s*level)?\s*(thru|through|-|to)\s*(fourth|4)(\s*level)?" "fei
+> |post|late|change|sponsor" 25 120 median 200 1
+(444 missing values generated)
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                           867
+        from master                         0  
+        from using                        867  
+
+    matched                               344  
+    -----------------------------------------
+
+. showfee cls_tst "(training|first|second|third|fourth)`LV'" "`XC'" 25 120 median 200 1
+(10,316 missing values generated)
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                           689
+        from master                         0  
+        from using                        689  
+
+    matched                               522  
+    -----------------------------------------
+
+. showfee mer_tst "(second|third|fourth)`LV'" "`XC'" 25 120 median 200 1
+(5,611 missing values generated)
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                           712
+        from master                         0  
+        from using                        712  
+
+    matched                               499  
+    -----------------------------------------
+
+. showfee fei "prix st\S*|intermediate\s*(i+|1|2|a|b)?|grand prix|\bfei\b" "freestyle|musi
+> cal|young horse|pony|children|junior|choice|toc|pas de|team|prize money|award|para|vest|
+> cdi|nayc|qualif|late|post|change|drug" 40 200 median 200 0
+(12,067 missing values generated)
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                           718
+        from master                         0  
+        from using                        718  
+
+    matched                               493  
+    -----------------------------------------
+
+. showfee stall "stall\w*|stabling" "tack|one.?day|1.?day|day stall|single day|early|late|
+> night|per day|/day|daily|additional|extra|camping|\brv\b|shaving|grounds|haul|deposit|ca
+> ncel|refund|stallion|deduct|clean|after|before|arriv|depart|foal|overnight|day use|beddi
+> ng|non.?compet" 80 600 max 200 0
+(4,280 missing values generated)
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                           741
+        from master                         0  
+        from using                        741  
+
+    matched                               470  
+    -----------------------------------------
+
+. showfee office "office fee|office\s*:|office" "non.?compet|refund|cancel|less|deduct|min
+> us|retain|keep|forfeit|withh|scratch|late|post entry|change|schooling fee" 15 100 median
+>  200 0
+(2,012 missing values generated)
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                           596
+        from master                         0  
+        from using                        596  
+
+    matched                               615  
+    -----------------------------------------
+
+. showfee drug "usef\s*(drugs?|d\s*&\s*m|fee)|drugs?\s*(&|and)\s*med|d\s*&\s*m|medication 
+> fee|usef\s*drug" "cdfa|cdi|state|non.?member|show pass|horse id|recording|registration|d
+> ues|membership" 20 35 mode 200 0
+(1,501 missing values generated)
+(224 observations deleted)
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                           344
+        from master                         0  
+        from using                        344  
+
+    matched                               867  
+    -----------------------------------------
+
+. showfee pass "show pass" "" 30 120 mode 400 0
+(796 missing values generated)
+(51 observations deleted)
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                           953
+        from master                         0  
+        from using                        953  
+
+    matched                               258  
+    -----------------------------------------
+
+. showfee usdfnm "usdf\s*non.?\s*member|non.?\s*member\s*fee" "usef|show pass" 25 100 mode
+>  400 0
+(1,082 missing values generated)
+(136 observations deleted)
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                           678
+        from master                         0  
+        from using                        678  
+
+    matched                               533  
+    -----------------------------------------
+
+. showfee qual "qualif\w*|gaig|great american" "championship|freestyle|prize|award|vest|ri
+> bbon|sponsor" 10 30 mode 200 0
+(8,646 missing values generated)
+(1,982 observations deleted)
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                           519
+        from master                         0  
+        from using                        519  
+
+    matched                               692  
+    -----------------------------------------
+
+. gen double cls = cond(!missing(cls_rng), cls_rng, cls_tst)
+(471 missing values generated)
+
+. gen double mer = cond(!missing(mer_tst), mer_tst, cls_rng)
+(477 missing values generated)
+
+. 
+. * same show across years: organizer + simplified name
+. gen n = ustrlower(sname)
+
+. replace n = ustrregexra(n, "\[.*?\]", "")
+(99 real changes made)
+
+. replace n = ustrregexra(n, "\b(19|20)\d\d\b", "")
+(954 real changes made)
+
+. replace n = ustrregexra(n, "\b(january|february|march|april|may|june|july|august|septemb
+> er|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)\b", "")
+(265 real changes made)
+
+. replace n = ustrregexra(n, "\b(i{1,3}|iv|v|1st|2nd|3rd|\d+(st|nd|rd|th)?|annual|show|sho
+> ws|and|sat|sun|saturday|sunday|day|one|two|weekend|cancelled|postponed)\b", " ")
+(734 real changes made)
+
+. replace n = ustrtrim(ustrregexra(n, "[^a-z]+", " "))
+(1,169 real changes made)
+
+. gen sid = org + "|" + n
+
+. drop n
+
+. quietly save "$data/fee_shows.dta", replace
+
+. 
+. * ---- A.3  How many prize lists have each fee; national fees ---------------------
+. * Expect, 2026 prize lists with the fee / median: class (Training-Fourth) 138 / $55,
+. *   MER test (Second-Fourth) 137 / $55, FEI 94 / $70, stall 90 / $150, office 126 / $40.
+. * Most common value by year: drug $23 (2018-2025), $25 (2026); qualifying $15 -> $20
+. *   (2025); USDF non-member $35 -> $55 (2025); show pass $45 (most 2026 lists still
+. *   print $45; about 20 lines print the new $85).
+. tabstat cls mer fei stall office if year == 2026, stat(n p50)
+
+   stats |       cls       mer       fei     stall    office
+---------+--------------------------------------------------
+       N |       138       137        94        90       126
+     p50 |        55        55        70       150        40
+------------------------------------------------------------
+
+. foreach v in drug qual usdfnm pass {
+  2.     display as text "most common `v' by year:"
+  3.     tab year `v'
+  4. }
+most common drug by year:
+
+           |                               drug
+      year |        20         23         25         30         33         35 |     Total
+-----------+------------------------------------------------------------------+----------
+      2018 |         0         15          1          0          0          0 |        16 
+      2019 |         0         30          1          0          0          0 |        31 
+      2020 |         0         26          1          1          0          2 |        30 
+      2021 |         0         79          0          0          0          0 |        79 
+      2022 |         0         90          0          2          0          0 |        92 
+      2023 |         0        124          2          0          1          0 |       127 
+      2024 |         0        149          2          1          1          2 |       155 
+      2025 |         1        170          4          1          0          0 |       176 
+      2026 |         0          9        151          1          0          0 |       161 
+-----------+------------------------------------------------------------------+----------
+     Total |         1        692        162          6          2          4 |       867 
+most common qual by year:
+
+           |                          qual
+      year |        10         13         15         20         25 |     Total
+-----------+-------------------------------------------------------+----------
+      2018 |         0          0          6          0          0 |         6 
+      2019 |         0          0         22          0          0 |        22 
+      2020 |         0          0         23          0          0 |        23 
+      2021 |         0          0         31          0          0 |        31 
+      2022 |         1          0         65          0          0 |        66 
+      2023 |         1          0        104          1          0 |       106 
+      2024 |         0          0        121         16          1 |       138 
+      2025 |         0          2          5        151          2 |       160 
+      2026 |         0          0          4        136          0 |       140 
+-----------+-------------------------------------------------------+----------
+     Total |         2          2        381        304          3 |       692 
+most common usdfnm by year:
+
+           |                         usdfnm
+      year |        25         35         45         55         95 |     Total
+-----------+-------------------------------------------------------+----------
+      2018 |         0          6          0          0          0 |         6 
+      2019 |         0         14          0          0          1 |        15 
+      2020 |         0         18          0          0          0 |        18 
+      2021 |         0         50          0          0          1 |        51 
+      2022 |         0         65          0          0          0 |        65 
+      2023 |         8         71          0          0          0 |        79 
+      2024 |         1         89          0          7          0 |        97 
+      2025 |         0          2          0        103          0 |       105 
+      2026 |         0          0          5         92          0 |        97 
+-----------+-------------------------------------------------------+----------
+     Total |         9        315          5        202          2 |       533 
+most common pass by year:
+
+           |                          pass
+      year |        40         45         80         85        100 |     Total
+-----------+-------------------------------------------------------+----------
+      2018 |         0          7          0          0          0 |         7 
+      2019 |         1         20          0          0          2 |        23 
+      2020 |         0         23          0          0          0 |        23 
+      2021 |         1         60          0          0          0 |        61 
+      2022 |         0         81          0          0          0 |        81 
+      2023 |         0         12          0          0          1 |        13 
+      2024 |         0         12          0          0          2 |        14 
+      2025 |         0         17          4          0          0 |        21 
+      2026 |         0         12          0          3          0 |        15 
+-----------+-------------------------------------------------------+----------
+     Total |         2        244          4          3          5 |       258 
+
+. 
+. /******************************************************************************
+>   B  SAME SHOW, YEAR TO YEAR (chained change in each fee)
+> ******************************************************************************/
+. * Expect, shows in both years (2020 ... 2026) and the change 2019 -> 2026:
+. *   class   7 10 28 34 51 67 60   +22%
+. *   MER test 7 10 28 34 51 64 60  +24%
+. *   FEI     5 11 20 16 40 48 45   +28%
+. *   stall   4  6 10 18 32 44 43   +32%
+. *   office  7  9 17 23 41 57 55   +30%
+. clear
+
+. quietly save "$data/chain.dta", replace emptyok
+
+. foreach c in cls mer fei stall office {
+  2.     use "$data/fee_shows.dta", clear
+  3.     quietly summarize `c' if year == 2026, detail
+  4.     local L26 = r(p50)
+  5.     keep if !missing(`c')
+  6.     collapse (mean) x = `c', by(sid year)
+  7.     bysort sid (year): gen double dl = ln(x / x[_n - 1]) if year == year[_n - 1] + 1
+  8.     collapse (mean) dl (count) pairs = dl, by(year)
+  9.     keep if inrange(year, 2019, 2026)
+ 10.     sort year
+ 11.     gen double idx = 1 if year == 2019
+ 12.     replace idx = idx[_n - 1] * cond(missing(dl), 1, exp(dl)) if year > 2019
+ 13.     quietly summarize idx if year == 2026
+ 14.     gen double level = `L26' * idx / r(mean)
+ 15.     gen fee = "`c'"
+ 16.     list year pairs idx level, noobs clean
+ 17.     append using "$data/chain.dta"
+ 18.     quietly save "$data/chain.dta", replace
+ 19. }
+(471 observations deleted)
+(337 missing values generated)
+(1 observation deleted)
+(7 missing values generated)
+(7 real changes made)
+
+    year   pairs         idx       level  
+    2019       4           1   45.018832  
+    2020       7           1   45.018832  
+    2021      10   1.0202698   45.931354  
+    2022      28   1.1101486   49.977595  
+    2023      34   1.1600025   52.221959  
+    2024      51   1.1914858   53.639301  
+    2025      67   1.1946527    53.78187  
+    2026      60   1.2217109          55  
+(477 observations deleted)
+(335 missing values generated)
+(1 observation deleted)
+(7 missing values generated)
+(7 real changes made)
+
+    year   pairs         idx       level  
+    2019       4           1   44.388177  
+    2020       7   1.0169685   45.141378  
+    2021      10     1.02774   45.619505  
+    2022      28   1.1197367   49.703069  
+    2023      34   1.1590166   51.446633  
+    2024      51    1.191946   52.908309  
+    2025      64   1.2177322   54.052911  
+    2026      60   1.2390687          55  
+(718 observations deleted)
+(216 missing values generated)
+(1 observation deleted)
+(7 missing values generated)
+(7 real changes made)
+
+    year   pairs         idx       level  
+    2019       5           1   54.659251  
+    2020       5           1   54.659251  
+    2021      11   1.0654894   58.238852  
+    2022      20   1.0897017   59.562279  
+    2023      16     1.16568   63.715195  
+    2024      40   1.2129409   66.298441  
+    2025      48   1.2431529   67.949809  
+    2026      45   1.2806615          70  
+(741 observations deleted)
+(225 missing values generated)
+(1 observation deleted)
+(7 missing values generated)
+(7 real changes made)
+
+    year   pairs         idx       level  
+    2019       0           1   113.90922  
+    2020       4           1   113.90922  
+    2021       6   1.0190676    116.0812  
+    2022      10    1.136049   129.40646  
+    2023      18   1.2021625   136.93739  
+    2024      32   1.2966479   147.70015  
+    2025      44   1.3454159   153.25528  
+    2026      43   1.3168381         150  
+(596 observations deleted)
+(326 missing values generated)
+(1 observation deleted)
+(7 missing values generated)
+(7 real changes made)
+
+    year   pairs         idx       level  
+    2019       4           1   30.764913  
+    2020       7   .99137674   30.499619  
+    2021       9    1.002652   30.846503  
+    2022      17    1.048267   32.249842  
+    2023      23   1.1100531   34.150687  
+    2024      41   1.1504405   35.393201  
+    2025      57   1.2212674   37.572184  
+    2026      55   1.3001825          40  
+
+. 
+. /******************************************************************************
+>   C  LEVELS BY YEAR: weekend, season, MER path, one more try, inflation
+> ******************************************************************************/
+. * national fees, dues and inflation (see DEFINITIONS)
+. clear
+
+. input int year drug qual usdfnm pass dues_usef dues_usdf double cpi
+
+         year       drug       qual     usdfnm       pass  dues_usef  dues_usdf         cp
+> i
+  1. 2019 23 15 35 45  80  90 255.657
+  2. 2020 23 15 35 45  80  90 258.811
+  3. 2021 23 15 35 45  80  90 270.970
+  4. 2022 23 15 35 45  80  90 292.655
+  5. 2023 23 15 35 45  80  90 304.702
+  6. 2024 23 15 35 45  80  90 313.689
+  7. 2025 23 20 55 45  80 100 321.943
+  8. 2026 25 20 55 85 100 100 331.787
+  9. end
+
+. tempfile nat
+
+. quietly save `nat'
+
+. use "$data/chain.dta", clear
+
+. keep year fee level
+
+. reshape wide level, i(year) j(fee) string
+(note: j = cls fei mer office stall)
+
+Data                               long   ->   wide
+-----------------------------------------------------------------------------
+Number of obs.                       40   ->       8
+Number of variables                   3   ->       6
+j variable (5 values)               fee   ->   (dropped)
+xij variables:
+                                  level   ->   levelcls levelfei ... levelstall
+-----------------------------------------------------------------------------
+
+. rename level* *
+
+. merge 1:1 year using `nat', nogen
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                             0
+    matched                                 8  
+    -----------------------------------------
+
+. sort year
+
+. gen double weekend     = stall + 2 * office + 2 * drug + 4 * cls
+
+. gen double weekend_cpi = weekend[1] * cpi / cpi[1]
+
+. gen double season      = 4 * weekend + 4 * 2 * qual + dues_usef + dues_usdf
+
+. gen double base        = office + drug + stall / 2
+
+. quietly summarize base if year == 2026
+
+. gen double pershow     = base * (1 + 40 / r(mean))
+
+. gen double tests_cost  = 46 * mer + 25 * fei
+
+. gen double shows_cost  = 41 * pershow
+
+. gen double path        = tests_cost + shows_cost
+
+. gen double one_ride    = mer
+
+. gen double one_show    = mer + pershow
+
+. gen double one_ride_fei = fei
+
+. gen double one_show_fei = fei + pershow
+
+. quietly save "$data/levels.dta", replace
+
+. export delimited using "$data/levels.csv", replace
+file D:/datadrivendressage/output/horsecosts/data/levels.csv saved
+
+. * Expect (2019 -> 2026): weekend $401 -> $500 (+25%); at inflation $521 (CPI +30%);
+. *   stall $114 -> $150, office $31 -> $40, class $45 -> $55, FEI $55 -> $70;
+. *   season $1,896 -> $2,360 (dues 8% in 2026); per show $142 -> $180;
+. *   MER path $9,245 -> $11,660 (shows 63%); one more ride $44 -> $55;
+. *   one more show $187 -> $235; FEI ride $55 -> $70, FEI show $197 -> $250.
+. *   2023 MER path about $10,582. 2019 in 2026 dollars (x 1.298): weekend $521,
+. *   season $2,461, MER path $11,998, one more ride $58, one more show $242.
+. list year weekend weekend_cpi stall office cls mer fei season pershow path one_ride one_
+> show, noobs clean
+
+    year     weekend   weekend~i       stall      office         cls         mer         f
+> ei      season     pershow        path    one_ride    one_show  
+    2019   401.51437   401.51437   113.90922   30.764913   45.018832   44.388177   54.6592
+> 51   1896.0575   142.35367    9244.838   44.388177   186.74185  
+    2020   400.98379   406.46779   113.90922   30.499619   45.018832   45.141378   54.6592
+> 51   1893.9351   142.01258   9265.5005   45.141378   187.15396  
+    2021   407.49962   425.56374    116.0812   30.846503   45.931354   45.619505   58.2388
+> 52   1919.9985   143.85484   9452.5171   45.619505   189.47435  
+    2022   439.81652   459.62047   129.40646   32.249842   49.977595   49.703069   59.5622
+> 79   2049.2661   154.22538   10098.639   49.703069   203.92845  
+    2023    460.1266   478.54052   136.93739   34.150687   52.221959   51.446633   63.7151
+> 95   2130.5064   161.51064   10581.361   51.446633   212.95727  
+    2024   479.04376   492.65478   147.70015   35.393201   53.639301   52.908309   66.2984
+> 41    2206.175   170.02707   11062.353   52.908309   222.93538  
+    2025   489.52713   505.61785   153.25528   37.572184    53.78187   54.052911   67.9498
+> 09   2298.1085   176.39977    11417.57   54.052911   230.45268  
+    2026         500   521.07805         150          40          55          55          
+> 70        2360         180       11660          55         235  
+
+. gen double pct_shows = 100 * shows_cost / path
+
+. list year pct_shows if year == 2026, noobs clean
+
+    year   pct_sh~s  
+    2026   63.29331  
+
+. 
+. /******************************************************************************
+>   F  CHARTS 1 AND 3, saved to $figs (same code as the cost-to-show do-file)
+>   Same numbers and look as the post's charts (the original post's palette:
+>   dark green, teal, gold, rust, beige). Close, not pixel-identical.
+> ******************************************************************************/
+. global BG     "246 243 235"
+
+. global INK    "36 43 38"
+
+. global GREY   "108 111 105"
+
+. global GRID   "221 216 200"
+
+. global DKGREEN "47 84 70"
+
+. global TEAL   "95 149 131"
+
+. global GOLD   "224 180 106"
+
+. global RUST   "179 94 58"
+
+. global BEIGE  "221 213 197"
+
+. global TAN    "201 191 172"
+
+. global BAND   "235 227 214"
+
+. local D = char(36)
+
+. global SRC   "Publicly available prize lists for recognized dressage shows, 2018-2026, a
+> bout 1,200 shows in 42 states."
+
+. global GBG   `"graphregion(color("$BG") margin(l=2 r=4 t=2 b=2)) plotregion(color("$BG")
+>  lcolor(none))"'
+
+. global TTL   `"pos(11) justification(left) span color("$INK") size(vlarge)"'
+
+. global SUB   `"pos(11) justification(left) span color("$GREY") size(medsmall)"'
+
+. global CAP   `"pos(7) span color("$RUST") size(medium)"'
+
+. global NOTE  `"pos(7) span color("$GREY") size(vsmall)"'
+
+. capture graph set window fontface "Inter"
+
+. 
+. * ---- F.1  Weekend over time: actual (green) vs kept pace with inflation (dotted rust) 
+> ----
+. use "$data/levels.dta", clear
+
+. sort year
+
+. gen wlab = "`D'" + string(round(weekend), "%9.0f")
+
+. quietly summarize weekend if year == 2019
+
+. local w19 = string(round(r(mean), 5), "%9.0fc")
+
+. quietly summarize weekend if year == 2026
+
+. local w26 = string(round(r(mean), 5), "%9.0fc")
+
+. local y26 = r(mean)
+
+. quietly summarize weekend_cpi if year == 2026
+
+. local c26 = string(round(r(mean)), "%9.0fc")
+
+. local c26r = string(round(r(mean), 5), "%9.0fc")
+
+. local yc26 = r(mean)
+
+. twoway (rarea weekend weekend_cpi year, color("$BAND") lwidth(none))                    
+>    ///
+>        (line weekend_cpi year, lcolor("$RUST") lwidth(thick) lpattern(shortdash))       
+>    ///
+>        (connected weekend year, lcolor("$DKGREEN") mcolor("$DKGREEN") mlcolor(white)    
+>     ///
+>             lwidth(vthick) msize(large) mlabel(wlab) mlabpos(6) mlabgap(3) mlabcolor("$D
+> KGREEN") mlabsize(medium)), ///
+>     text(`yc26' 2026.2 "`D'`c26' if fees had" "kept pace with inflation", place(e) color
+> ("$RUST") size(medsmall)) ///
+>     text(`y26' 2026.2 "Actual cost", place(e) color("$DKGREEN") size(medsmall))         
+>   ///
+>     xlabel(2019(1)2026, labcolor("$INK") labsize(large) noticks) xscale(range(2018.7 202
+> 7.9)) ///
+>     ylabel(400(50)550, format(%9.0fc) angle(0) labcolor("$GREY") glcolor("$GRID") notick
+> s) yscale(range(380 555)) ///
+>     ytitle("Cost of one show weekend (`D')", color("$GREY")) xtitle("Show season", color
+> ("$GREY")) ///
+>     title(`"{fontface "Lora":Show fees grew, but slower than prices overall}"', $TTL)   
+>     ///
+>     subtitle("Typical weekend: 4 classes, 2 office fees, 2 USEF drug fees and a stall", 
+> $SUB) ///
+>     caption(`"{fontface "Lora":A `D'`w19' weekend in 2019 costs `D'`w26' today, not the 
+> `D'`c26r' inflation alone would predict.}"', $CAP) ///
+>     note("$SRC Each show compared with its own prize list the year before. Inflation: CP
+> I-U.", $NOTE) ///
+>     legend(off) $GBG xsize(12.8) ysize(8.1)
+
+. quietly graph export "$figs/1_weekend_cost_over_time.png", replace width(2400)
+
+. 
+. * ---- F.5  The MER path at 2019, 2023 and 2026 prices --------------------------------
+. use "$data/levels.dta", clear
+
+. keep if inlist(year, 2019, 2023, 2026)
+(5 observations deleted)
+
+. gen x = _n
+
+. gen double s1 = shows_cost
+
+. gen double s2 = s1 + 46 * mer
+
+. gen double s3 = s2 + 25 * fei
+
+. gen zero = 0
+
+. gen double m1 = s1 / 2
+
+. gen double m2 = (s1 + s2) / 2
+
+. gen double m3 = (s2 + s3) / 2
+
+. gen l1 = "`D'" + string(round(s1), "%9.0fc")
+
+. gen l2 = "`D'" + string(round(s2 - s1), "%9.0fc")
+
+. gen l3 = "`D'" + string(round(s3 - s2), "%9.0fc")
+
+. gen tlab = "`D'" + string(round(s3), "%9.0fc")
+
+. twoway (rbar zero s1 x, barwidth(0.54) color("$GOLD") lwidth(none))    ///
+>        (rbar s1 s2 x, barwidth(0.54) color("$DKGREEN") lwidth(none))   ///
+>        (rbar s2 s3 x, barwidth(0.54) color("$TEAL") lwidth(none))      ///
+>        (scatter m1 x, msymbol(none) mlabel(l1) mlabpos(0) mlabcolor("$INK") mlabsize(med
+> ium)) ///
+>        (scatter m2 x, msymbol(none) mlabel(l2) mlabpos(0) mlabcolor(white) mlabsize(medi
+> um))  ///
+>        (scatter m3 x, msymbol(none) mlabel(l3) mlabpos(0) mlabcolor(white) mlabsize(medi
+> um))  ///
+>        (scatter s3 x, msymbol(none) mlabel(tlab) mlabpos(12) mlabcolor("$INK") mlabsize(
+> large)), ///
+>     xlabel(1 "At 2019 prices" 2 "At 2023 prices" 3 "At 2026 prices", labcolor("$INK") la
+> bsize(large) noticks) ///
+>     xscale(range(0.5 3.5)) ylabel(none) yscale(range(0 12800))                   ///
+>     xtitle("") ytitle("Show fees for the whole path", color("$GREY"))           ///
+>     legend(order(3 "FEI tests (25)" 2 "Second-Fourth Level tests (46)" 1 "Per-show fees 
+> (41 shows)") ///
+>         cols(1) pos(3) region(color("$BG") lcolor(none)))                       ///
+>     title(`"{fontface "Lora":What the MER path costs in show fees}"', $TTL)             
+>    ///
+>     subtitle("Second Level to Grand Prix, the path a typical judge took (71 tests, 41 sh
+> ows), priced with each year's fees", $SUB) ///
+>     caption(`"{fontface "Lora":The same path cost about `D'9,200 in 2019. It costs about
+>  `D'11,700 now.}"', $CAP) ///
+>     note("2026: `D'55/test (`D'70 FEI), `D'180/show (office, drug fee, half a weekend st
+> all, about `D'40 other). Earlier years scaled by prize-list fee changes." ///
+>          "Excludes dues, travel and training. Publicly available prize lists for recogni
+> zed dressage shows, 2018-2026.", $NOTE) ///
+>     $GBG xsize(12.8) ysize(8.1)
+
+. quietly graph export "$figs/3_mer_path_cost.png", replace width(2400)
+
+. 
+. 
+. /******************************************************************************
+>   H  HORSE-KEEPING PRICES
+> ******************************************************************************/
+. * ---- H.1  Raw pull -----------------------------------------------------------
+. * RAW PULL: START
+. local prices_file  "xwalk_horse_prices_monthly.csv"
+
+. local farrier_file "xwalk_farrier_survey.csv"
+
+. import delimited using "$raw/xwalks/`prices_file'", clear varnames(1) encoding(utf-8)
+(5 vars, 2,212 obs)
+
+. * RAW PULL: END
+. keep series year month value
+
+. keep if year >= 2013
+(0 observations deleted)
+
+. quietly save "$data/prices_monthly.dta", replace
+
+. export delimited using "$data/prices_monthly.csv", replace
+(note: file D:/datadrivendressage/output/horsecosts/data/prices_monthly.csv not found)
+file D:/datadrivendressage/output/horsecosts/data/prices_monthly.csv saved
+
+. 
+. * ---- H.2  Change 2019 -> 2026 (same months in both years) -------------------------
+. * Expect: inflation +30%; vet +55%; pet boarding/grooming +43%; feed +34%;
+. *   alfalfa hay +3% ($185 -> $190/ton); other hay -1% ($143 -> $141/ton).
+. capture program drop samemonths
+
+. program define samemonths, rclass
+  1.     * samemonths series y0 y1 [months]: % change y0 -> y1 over the months y1 has
+.     args s y0 y1 mlist
+  2.     use "$data/prices_monthly.dta", clear
+  3.     keep if series == "`s'"
+  4.     if "`mlist'" != "" keep if inlist(month, `mlist')
+  5.     quietly levelsof month if year == `y1', local(ms)
+  6.     gen byte keepm = 0
+  7.     foreach m of local ms {
+  8.         quietly replace keepm = 1 if month == `m'
+  9.     }
+ 10.     quietly summarize value if year == `y0' & keepm
+ 11.     local a = r(mean)
+ 12.     quietly summarize value if year == `y1' & keepm
+ 13.     local b = r(mean)
+ 14.     return scalar a = `a'
+ 15.     return scalar b = `b'
+ 16.     return scalar p = 100 * (`b' / `a' - 1)
+ 17. end
+
+. 
+. tempname P
+
+. postfile `P' str40 item str12 group double(a b p infl) using "$data/changes.dta", replac
+> e
+(note: file D:/datadrivendressage/output/horsecosts/data/changes.dta not found)
+
+. samemonths CUUR0000SA0 2019 2026
+(2,046 observations deleted)
+
+. local cpi = r(p)
+
+. samemonths CUUR0000SA0 2019 2025 "1, 4"
+(2,046 observations deleted)
+(138 observations deleted)
+
+. local cpi25 = r(p)
+
+. samemonths CUUR0000SA0 2020 2026
+(2,046 observations deleted)
+
+. local cpi20 = r(p)
+
+. samemonths CUUR0000SS62054 2019 2026
+(2,046 observations deleted)
+
+. post `P' ("Vet visits") ("horse") (r(a)) (r(b)) (r(p)) (`cpi')
+
+. samemonths CUUR0000SS62053 2019 2026
+(2,047 observations deleted)
+
+. post `P' ("Boarding and grooming (pets)") ("horse") (r(a)) (r(b)) (r(p)) (`cpi')
+
+. samemonths PCU311119311119 2019 2026
+(2,045 observations deleted)
+
+. post `P' ("Feed") ("horse") (r(a)) (r(b)) (r(p)) (`cpi')
+
+. * Expect: barn pay $13.71 -> $18.15 an hour, +32% (2019 -> early 2025; inflation +26%)
+. samemonths WAGE_ANIMAL 2019 2025 "1, 4"
+(2,162 observations deleted)
+(24 observations deleted)
+
+. post `P' ("Barn worker pay (to 2025)") ("horse") (r(a)) (r(b)) (r(p)) (`cpi25')
+
+. 
+. * farrier: Expect trim $51 -> $61 (+19%), trim + 4 shoes $155 -> $184 (+19%), 2020 -> 20
+> 26
+. preserve
+
+. * RAW PULL: START
+. import delimited using "$raw/xwalks/`farrier_file'", clear varnames(1) encoding(utf-8)
+(5 vars, 4 obs)
+
+. * RAW PULL: END
+. quietly summarize price if item == "shoes" & survey_year == 2020
+
+. local fa = r(mean)
+
+. quietly summarize price if item == "shoes" & survey_year == 2026
+
+. local fb = r(mean)
+
+. quietly summarize price if item == "trim" & survey_year == 2020
+
+. local ta = r(mean)
+
+. quietly summarize price if item == "trim" & survey_year == 2026
+
+. local tb = r(mean)
+
+. restore
+
+. post `P' ("Farrier: trim and 4 shoes (2020-)") ("horse") (`fa') (`fb') (100 * (`fb' / `f
+> a' - 1)) (`cpi20')
+
+. display "Farrier trim: " %6.2f `ta' " -> " %6.2f `tb' " (" %4.1f 100 * (`tb' / `ta' - 1)
+>  "%)"
+Farrier trim:  51.08 ->  61.00 (19.4%)
+
+. samemonths HAY_ALF 2019 2026
+(2,046 observations deleted)
+
+. post `P' ("Hay: alfalfa") ("horse") (r(a)) (r(b)) (r(p)) (`cpi')
+
+. samemonths HAY_OTH 2019 2026
+(2,046 observations deleted)
+
+. post `P' ("Hay: grass and other") ("horse") (r(a)) (r(b)) (r(p)) (`cpi')
+
+. 
+. * getting to the show. Expect: diesel $3.07 -> $5.34 a gallon (+74%), gas $2.64 -> $4.01
+. *   (+52%), hotels +15%. Trip: 145 miles round trip at 10 mpg hauling (a guess) = 14.5
+. *   gallons: diesel about $45 -> $77, gas about $38 -> $58.
+. samemonths APU000074717 2019 2026
+(2,046 observations deleted)
+
+. post `P' ("Diesel") ("travel") (r(a)) (r(b)) (r(p)) (`cpi')
+
+. display "Diesel for a 145-mile round trip at 10 mpg: " %6.2f 14.5 * r(a) " -> " %6.2f 14
+> .5 * r(b)
+Diesel for a 145-mile round trip at 10 mpg:  44.56 ->  77.49
+
+. samemonths APU000074714 2019 2026
+(2,045 observations deleted)
+
+. post `P' ("Gas") ("travel") (r(a)) (r(b)) (r(p)) (`cpi')
+
+. display "Gas for a 145-mile round trip at 10 mpg: " %6.2f 14.5 * r(a) " -> " %6.2f 14.5 
+> * r(b)
+Gas for a 145-mile round trip at 10 mpg:  38.29 ->  58.21
+
+. samemonths CUUR0000SEHB02 2019 2026
+(2,046 observations deleted)
+
+. post `P' ("Hotels and motels") ("travel") (r(a)) (r(b)) (r(p)) (`cpi')
+
+. 
+. * show fees from section C. Expect: weekend +25% ($402 -> $500), stall +32%, class +22%
+. use "$data/levels.dta", clear
+
+. sort year
+
+. foreach v in weekend stall cls {
+  2.     local a`v' = `v'[1]
+  3.     local b`v' = `v'[_N]
+  4. }
+
+. post `P' ("Show weekend") ("show") (`aweekend') (`bweekend') (100 * (`bweekend' / `aweek
+> end' - 1)) (`cpi')
+
+. post `P' ("Weekend stall at a show") ("show") (`astall') (`bstall') (100 * (`bstall' / `
+> astall' - 1)) (`cpi')
+
+. post `P' ("Class fee: Training-Fourth") ("show") (`acls') (`bcls') (100 * (`bcls' / `acl
+> s' - 1)) (`cpi')
+
+. postclose `P'
+
+. use "$data/changes.dta", clear
+
+. gen faster = p > infl + 0.5
+
+. format a b %9.2f
+
+. format p infl %5.1f
+
+. list item a b p infl faster, noobs clean
+
+                                 item        a        b      p   infl   faster  
+                           Vet visits   266.76   413.45   55.0   30.3        1  
+         Boarding and grooming (pets)   195.70   280.13   43.1   30.3        1  
+                                 Feed   177.56   237.76   33.9   30.3        1  
+            Barn worker pay (to 2025)    13.70    18.15   32.4   25.9        1  
+    Farrier: trim and 4 shoes (2020-)   154.91   184.00   18.8   28.8        0  
+                         Hay: alfalfa   185.40   190.30    2.6   30.3        0  
+                 Hay: grass and other   142.90   141.30   -1.1   30.3        0  
+                               Diesel     3.07     5.34   73.9   30.3        1  
+                                  Gas     2.64     4.01   52.0   30.3        1  
+                    Hotels and motels   343.42   393.97   14.7   30.3        0  
+                         Show weekend   401.51   500.00   24.5   30.3        0  
+              Weekend stall at a show   113.91   150.00   31.7   30.3        1  
+           Class fee: Training-Fourth    45.02    55.00   22.2   30.3        0  
+
+. export delimited using "$data/changes.csv", replace
+(note: file D:/datadrivendressage/output/horsecosts/data/changes.csv not found)
+file D:/datadrivendressage/output/horsecosts/data/changes.csv saved
+
+. display "Inflation 2019 -> 2026 (same months): " %4.1f `cpi' "%"
+Inflation 2019 -> 2026 (same months): 30.3%
+
+. 
+. * ---- H.3  Yearly index, 2019 = 100 ---------------------------------------------
+. * Expect (2026): vet 154.7, feed 133.8, other hay 99.4, prices overall 130.3,
+. *   show weekend 124.5. Peaks: feed 140.8 (2022), other hay 122.8 (2023).
+. use "$data/prices_monthly.dta", clear
+
+. collapse (mean) value, by(series year)
+
+. gen double b19 = value if year == 2019
+(181 missing values generated)
+
+. bysort series (b19): replace b19 = b19[1]
+(181 real changes made)
+
+. gen double idx = 100 * value / b19
+
+. drop b19
+
+. merge m:1 year using "$data/levels.dta", keepusing(weekend) nogen keep(master match)
+(note: variable year was int, now float to accommodate using data's values)
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                            84
+        from master                        84  
+        from using                          0  
+
+    matched                               111  
+    -----------------------------------------
+
+. quietly summarize weekend if year == 2019
+
+. gen double idx_weekend = 100 * weekend / r(mean)
+(84 missing values generated)
+
+. quietly save "$data/prices_yearly.dta", replace
+
+. export delimited using "$data/prices_yearly.csv", replace
+(note: file D:/datadrivendressage/output/horsecosts/data/prices_yearly.csv not found)
+file D:/datadrivendressage/output/horsecosts/data/prices_yearly.csv saved
+
+. keep series year idx
+
+. replace series = subinstr(series, "0000", "", .)
+(112 real changes made)
+
+. reshape wide idx, i(year) j(series) string
+(note: j = APU74714 APU74717 CEU050008 CUURSA0 CUURSEHB02 CUURSEHF01 CUURSS62053 CUURSS620
+> 54 HAY_ALF HAY_OTH PCU311119311119 PCU321113321113 WAGE_ANIMAL WPUSI012011)
+
+Data                               long   ->   wide
+-----------------------------------------------------------------------------
+Number of obs.                      195   ->      14
+Number of variables                   3   ->      15
+j variable (14 values)           series   ->   (dropped)
+xij variables:
+                                    idx   ->   idxAPU74714 idxAPU74717 ... idxWPUSI012011
+-----------------------------------------------------------------------------
+
+. merge 1:1 year using "$data/levels.dta", keepusing(weekend) nogen
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                             6
+        from master                         6  
+        from using                          0  
+
+    matched                                 8  
+    -----------------------------------------
+
+. quietly summarize weekend if year == 2019
+
+. gen double idxweekend = 100 * weekend / r(mean)
+(6 missing values generated)
+
+. drop weekend
+
+. sort year
+
+. quietly save "$data/prices_yearly_wide.dta", replace
+
+. list year idxCUURSS62054 idxPCU311119311119 idxHAY_OTH idxCUURSA0 idxweekend, noobs clea
+> n
+
+    year   idx~62054   idxPCU3~9   idxHAY_~H   idxCUUR~0   idxweek~d  
+    2013   82.278616   119.93529   100.52786   91.120795           .  
+    2014   85.184534   109.01332   94.486807   92.598983           .  
+    2015   88.389057   100.53461   87.683289   92.708826           .  
+    2016   91.615005   96.426567   83.988275   93.878428           .  
+    2017   93.634119   94.855564   85.161293    95.87814           .  
+    2018   96.025775   99.427877   91.730205   98.220041           .  
+    2019         100         100         100         100         100  
+    2020   103.69737   101.81486   92.844582   101.23358   99.867853  
+    2021   108.06669   121.55135   104.16423   105.98939   101.49067  
+    2022     117.611   140.79418   118.76833   114.47151   109.53942  
+    2023    128.7095    134.6806   122.75661   119.18355   114.59779  
+    2024   138.23528   122.80229   111.20235    122.6989   119.30924  
+    2025   146.96236   124.22102   98.357775    125.9275    121.9202  
+    2026   154.72544   133.79654   99.448686   130.27853   124.52854  
+
+. 
+. 
+. * ---- H.4  Board index: what a boarding barn pays ------------------------------------
+. * Weights: a published 2016 extension budget for full board (25 horses, about $351 per
+. * horse per month in costs), dollars per horse per year: labor 824, hay + salt 692,
+. * bedding 780, facility (depreciation, interest, repairs, pasture, taxes, waste) 1,373.6
+> 4,
+. * utilities 432, insurance 109.13. Prices: labor = farm animal workers' wage (to 2024;
+. * 2025-2026 carried forward with all private wages, CEU0500000008), hay = HAY_OTH,
+. * bedding = PPI sawmills (PCU321113321113), facility = PPI construction materials
+. * (WPUSI012011), utilities = CPI electricity (CUUR0000SEHF01), insurance = CPI-U.
+. * Expect (2019 = 100): 2013 91.3, 2016 90.8, 2020 103.5, 2021 123.5, 2022 133.9,
+. *   2023 127.9, 2024 126.8, 2025 128.2, 2026 135.0 (+35%); sample barn cost about
+. *   $386 -> $522 a month. Parts 2019 -> 2026: labor +37%, hay -1%, bedding +26%,
+. *   facility +56%, utilities +43%, insurance +30%.
+. use "$data/prices_monthly.dta", clear
+
+. * all private wages: 2026 vs the same months of 2025
+. quietly levelsof month if series == "CEU0500000008" & year == 2026, local(ms26)
+
+. gen byte m26 = 0
+
+. foreach m of local ms26 {
+  2.     quietly replace m26 = 1 if month == `m'
+  3. }
+
+. quietly summarize value if series == "CEU0500000008" & year == 2026
+
+. local ahe26 = r(mean)
+
+. quietly summarize value if series == "CEU0500000008" & year == 2025 & m26
+
+. local ahe25s = r(mean)
+
+. drop m26
+
+. keep if inlist(series, "WAGE_ANIMAL", "CEU0500000008", "HAY_OTH", "PCU321113321113", "WP
+> USI012011", "CUUR0000SEHF01", "CUUR0000SA0")
+(1,163 observations deleted)
+
+. collapse (mean) value, by(series year)
+
+. replace series = "AHE" if series == "CEU0500000008"
+(14 real changes made)
+
+. replace series = "WAGE" if series == "WAGE_ANIMAL"
+(13 real changes made)
+
+. replace series = "BED" if series == "PCU321113321113"
+(14 real changes made)
+
+. replace series = "FAC" if series == "WPUSI012011"
+(14 real changes made)
+
+. replace series = "UTIL" if series == "CUUR0000SEHF01"
+(14 real changes made)
+
+. replace series = "CPI" if series == "CUUR0000SA0"
+(14 real changes made)
+
+. replace series = "HAY" if series == "HAY_OTH"
+(14 real changes made)
+
+. reshape wide value, i(year) j(series) string
+(note: j = AHE BED CPI FAC HAY UTIL WAGE)
+
+Data                               long   ->   wide
+-----------------------------------------------------------------------------
+Number of obs.                       97   ->      14
+Number of variables                   3   ->       8
+j variable (7 values)            series   ->   (dropped)
+xij variables:
+                                  value   ->   valueAHE valueBED ... valueWAGE
+-----------------------------------------------------------------------------
+
+. rename value* *
+
+. sort year
+
+. * labor: farm wage to 2024, then all private wages
+. gen double LAB = WAGE if year <= 2024
+(2 missing values generated)
+
+. replace LAB = LAB[_n - 1] * AHE / AHE[_n - 1] if year == 2025
+(1 real change made)
+
+. replace LAB = LAB[_n - 1] * `ahe26' / `ahe25s' if year == 2026
+(1 real change made)
+
+. local tot = 824 + 692 + 780 + 1373.64 + 432 + 109.13
+
+. foreach v in LAB HAY BED FAC UTIL CPI {
+  2.     quietly summarize `v' if year == 2016
+  3.     gen double r_`v' = `v' / r(mean)
+  4. }
+
+. gen double board = (824 * r_LAB + 692 * r_HAY + 780 * r_BED + 1373.64 * r_FAC + 432 * r_
+> UTIL + 109.13 * r_CPI) / `tot'
+
+. quietly summarize board if year == 2016
+
+. gen double board_cost = 351 * board / r(mean)
+
+. quietly summarize board if year == 2019
+
+. replace board = 100 * board / r(mean)
+(14 real changes made)
+
+. foreach v in LAB HAY BED FAC UTIL CPI {
+  2.     quietly summarize `v' if year == 2019
+  3.     local a = r(mean)
+  4.     quietly summarize `v' if year == 2026
+  5.     display "`v' 2019 -> 2026: " %5.1f 100 * (r(mean) / `a' - 1) "%"
+  6. }
+LAB 2019 -> 2026:  36.8%
+HAY 2019 -> 2026:  -0.6%
+BED 2019 -> 2026:  26.3%
+FAC 2019 -> 2026:  55.9%
+UTIL 2019 -> 2026:  43.3%
+CPI 2019 -> 2026:  30.3%
+
+. list year board board_cost, noobs clean
+
+    year       board   board_c~t  
+    2013   91.257839   352.69181  
+    2014   92.823831   358.74403  
+    2015   90.792188   350.89217  
+    2016   90.820089         351  
+    2017   93.944592   363.07553  
+    2018   99.424943    384.2559  
+    2019         100   386.47837  
+    2020   103.54336    400.1727  
+    2021   123.54057   477.45759  
+    2022   133.93333   517.62335  
+    2023   127.93775   494.45174  
+    2024   126.83259   490.18054  
+    2025   128.15817    495.3036  
+    2026    135.0385   521.89459  
+
+. keep year board board_cost
+
+. quietly save "$data/board_index.dta", replace
+
+. export delimited using "$data/board_index.csv", replace
+(note: file D:/datadrivendressage/output/horsecosts/data/board_index.csv not found)
+file D:/datadrivendressage/output/horsecosts/data/board_index.csv saved
+
+. quietly summarize board if year == 2026
+
+. local bch = r(mean) - 100
+
+. quietly summarize board_cost if year == 2019
+
+. local bc19 = r(mean)
+
+. quietly summarize board_cost if year == 2026
+
+. local bc26 = r(mean)
+
+. use "$data/changes.dta", clear
+
+. drop if item == "Boarding and grooming (pets)"
+(1 observation deleted)
+
+. quietly summarize infl if item == "Vet visits"
+
+. local cpi_b = r(mean)
+
+. local nn = _N + 1
+
+. set obs `nn'
+number of observations (_N) was 12, now 13
+
+. replace item = "Board (barn cost index)" in `nn'
+(1 real change made)
+
+. replace group = "horse" in `nn'
+(1 real change made)
+
+. replace a = `bc19' in `nn'
+(1 real change made)
+
+. replace b = `bc26' in `nn'
+(1 real change made)
+
+. replace p = `bch' in `nn'
+(1 real change made)
+
+. replace infl = `cpi_b' in `nn'
+(1 real change made)
+
+. gen byte ord = _n
+
+. replace ord = 1.5 if item == "Board (barn cost index)"
+variable ord was byte now float
+(1 real change made)
+
+. sort ord
+
+. drop ord
+
+. quietly save "$data/changes.dta", replace
+
+. export delimited using "$data/changes.csv", replace
+file D:/datadrivendressage/output/horsecosts/data/changes.csv saved
+
+. 
+. /******************************************************************************
+>   G  MORE CHARTS (palette and globals from section F above)
+> ******************************************************************************/
+. * ---- G.0  What a show weekend is made of (stacked by part) -------------------------
+. * Expect (2019 -> 2026): classes $180 -> $220 (+22%), stall $114 -> $150 (+32%),
+. *   office $62 -> $80 (+30%), drug $46 -> $50 (+9%); total $402 -> $500.
+. use "$data/levels.dta", clear
+
+. sort year
+
+. gen double p1 = 4 * cls
+
+. gen double p2 = p1 + stall
+
+. gen double p3 = p2 + 2 * office
+
+. gen double p4 = p3 + 2 * drug
+
+. gen zero = 0
+
+. gen double m1 = p1 / 2
+
+. gen double m2 = (p1 + p2) / 2
+
+. gen double m3 = (p2 + p3) / 2
+
+. gen double m4 = (p3 + p4) / 2
+
+. gen l1 = "`D'" + string(round(p1), "%9.0f")
+
+. gen l2 = "`D'" + string(round(p2 - p1), "%9.0f")
+
+. gen l3 = "`D'" + string(round(p3 - p2), "%9.0f")
+
+. gen l4 = "`D'" + string(round(p4 - p3), "%9.0f")
+
+. gen tl = "`D'" + string(round(p4), "%9.0f")
+
+. foreach v in cls stall office drug {
+  2.     local c_`v' = string(round(100 * (`v'[_N] / `v'[1] - 1)), "%9.0f")
+  3. }
+
+. list year p1 p2 p3 p4, noobs clean
+
+    year          p1          p2          p3          p4  
+    2019   180.07533   293.98455   355.51437   401.51437  
+    2020   180.07533   293.98455   354.98379   400.98379  
+    2021   183.72541   299.80661   361.49962   407.49962  
+    2022   199.91038   329.31684   393.81652   439.81652  
+    2023   208.88784   345.82523    414.1266    460.1266  
+    2024   214.55721   362.25736   433.04376   479.04376  
+    2025   215.12748   368.38276   443.52713   489.52713  
+    2026         220         370         450         500  
+
+. twoway (rbar zero p1 year, barwidth(0.62) color("$DKGREEN") lwidth(none))           ///
+>        (rbar p1 p2 year, barwidth(0.62) color("$TEAL") lwidth(none))                ///
+>        (rbar p2 p3 year, barwidth(0.62) color("$GOLD") lwidth(none))                ///
+>        (rbar p3 p4 year, barwidth(0.62) color("$BEIGE") lwidth(none))               ///
+>        (scatter m1 year, msymbol(none) mlabel(l1) mlabpos(0) mlabcolor(white) mlabsize(s
+> mall)) ///
+>        (scatter m2 year, msymbol(none) mlabel(l2) mlabpos(0) mlabcolor(white) mlabsize(s
+> mall)) ///
+>        (scatter m3 year, msymbol(none) mlabel(l3) mlabpos(0) mlabcolor("$INK") mlabsize(
+> small)) ///
+>        (scatter m4 year, msymbol(none) mlabel(l4) mlabpos(0) mlabcolor("$INK") mlabsize(
+> small)) ///
+>        (scatter p4 year, msymbol(none) mlabel(tl) mlabpos(12) mlabcolor("$INK") mlabsize
+> (medium)), ///
+>     xlabel(2019(1)2026, labcolor("$INK") labsize(large) noticks) ylabel(none) yscale(ran
+> ge(0 560)) ///
+>     xtitle("Show season", color("$GREY")) ytitle("Cost of one show weekend, by part", co
+> lor("$GREY")) ///
+>     legend(order(4 "2 USEF drug fees (+`c_drug'% since 2019)" 3 "2 office fees (+`c_offi
+> ce'%)" ///
+>                  2 "1 weekend stall (+`c_stall'%)" 1 "4 classes (+`c_cls'%)") cols(1) po
+> s(3) region(color("$BG") lcolor(none))) ///
+>     title(`"{fontface "Lora":What a show weekend is made of}"', $TTL)                   
+>        ///
+>     subtitle("Typical member weekend at Training-Fourth Level: 4 classes, a stall, 2 off
+> ice and 2 drug fees", $SUB) ///
+>     caption(`"{fontface "Lora":Classes are almost half the bill. Only the stall rose fas
+> ter than prices overall (+30%).}"', $CAP) ///
+>     note("$SRC Show fees only: no hauling, hotel, shavings, coaching or vet.", $NOTE)   
+>        ///
+>     $GBG xsize(12.8) ysize(8.1)
+
+. quietly graph export "$figs/2_weekend_parts.png", replace width(2400)
+
+. 
+. * ---- G.1  And the horse? What got more expensive, 2019 to 2026 -----------------------
+> -----------
+. use "$data/changes.dta", clear
+
+. gen k = _n + 1
+
+. replace k = k + 2 if group == "travel"
+(3 real changes made)
+
+. replace k = k + 4 if group == "show"
+(3 real changes made)
+
+. gen faster = p > infl + 0.5
+
+. gen str40 blab = cond(p >= 0, "+", "") + string(round(p), "%9.0f") + "%"
+
+. replace blab = blab + "   `D'" + string(a, "%9.2f") + " -> `D'" + string(b, "%9.2f") + "
+>  an hour" if strpos(item, "Barn")
+(1 real change made)
+
+. replace blab = blab + "   `D'" + string(a, "%9.2f") + " -> `D'" + string(b, "%9.2f") + "
+>  a gallon" if inlist(item, "Diesel", "Gas")
+(2 real changes made)
+
+. replace blab = blab + "   sample barn: `D'" + string(round(a, 10), "%9.0f") + " -> `D'" 
+> + string(round(b, 10), "%9.0f") + " a month in costs" if strpos(item, "Board")
+variable blab was str40 now str49
+(1 real change made)
+
+. replace blab = blab + "   `D'" + string(round(a), "%9.0f") + " -> `D'" + string(round(b)
+> , "%9.0f") if strpos(item, "Hay") | strpos(item, "Farrier") | group == "show"
+(6 real changes made)
+
+. quietly summarize infl if item == "Vet visits"
+
+. local cpi = r(mean)
+
+. local ylab `"1 "{bf:KEEPING A HORSE}" 10 "{bf:GETTING TO THE SHOW}" 15 "{bf:SHOW FEES}""
+> '
+
+. forvalues i = 1/`=_N' {
+  2.     local ylab `"`ylab' `=k[`i']' "`=item[`i']'""'
+  3. }
+
+. twoway (function y = 18.6, range(`=`cpi' - 4' `=`cpi' + 4') recast(area) base(0.4) color
+> ("$BAND") lwidth(none)) ///
+>        (bar p k if faster, horizontal barwidth(0.5) color("$RUST"))                     
+>  ///
+>        (bar p k if !faster, horizontal barwidth(0.5) color("$DKGREEN"))                 
+>  ///
+>        (scatter k p, msymbol(none) mlabel(blab) mlabpos(3) mlabgap(2) mlabcolor("$INK") 
+> mlabsize(medsmall)), ///
+>     text(0.2 `cpi' "Inflation ~`=round(`cpi')'%", color("$GREY") size(small))           
+> ///
+>     yscale(reverse range(0 18.7)) ylabel(`ylab', angle(0) labcolor("$INK") labsize(small
+> ) noticks nogrid) ///
+>     xscale(range(-5 90)) xlabel(none) xline(0, lcolor("$GREY")) xtitle("Change in price 
+> from 2019 to 2026 (%)", color("$GREY")) ytitle("") ///
+>     legend(order(2 "Rose faster than inflation" 3 "Rose slower than inflation") rows(1) 
+> pos(12) region(color("$BG") lcolor(none))) ///
+>     title(`"{fontface "Lora":What got more expensive, 2019 to 2026}"', $TTL)            
+>    ///
+>     subtitle("Change in price of keeping a horse, getting to a show, and the show fees t
+> hemselves", $SUB) ///
+>     caption(`"{fontface "Lora":Fuel, the vet and board rose fastest. Show fees, hotels a
+> nd hay rose slower than prices.}"', $CAP) ///
+>     note("Publicly available price data (price indexes, fuel prices, hay prices, farm wa
+> ges, farrier trade surveys) and prize lists." ///
+>          "Vet: index for pets (no horse-only index). Board: barn cost index (labor, hay,
+>  bedding, barn, utilities). Barn pay: 2019 to early 2025. Farrier: 2020 to 2026, rough."
+> , $NOTE) ///
+>     $GBG xsize(11) ysize(11.5)
+
+. quietly graph export "$figs/4_vs_horse_costs.png", replace width(2100)
+
+. 
+. * ---- G.2  Extra: over time, 2019 = 100 -----------------------------------------------
+> -----
+. use "$data/prices_yearly_wide.dta", clear
+
+. sort year
+
+. local lv = idxCUURSS62054[_N]
+
+. local lf = idxPCU311119311119[_N] + 3
+
+. local lh = idxHAY_OTH[_N]
+
+. local lc = idxCUURSA0[_N] - 2
+
+. local lw = idxweekend[_N] - 3
+
+. twoway (line idxCUURSS62054 year, lcolor("$RUST") lwidth(vthick))                       
+> ///
+>        (line idxPCU311119311119 year, lcolor("$GOLD") lwidth(thick))                    
+>  ///
+>        (line idxHAY_OTH year, lcolor("$TEAL") lwidth(thick))                            
+>  ///
+>        (line idxCUURSA0 year, lcolor("$GREY") lwidth(thick) lpattern(shortdash))        
+>  ///
+>        (connected idxweekend year if year >= 2019, lcolor("$DKGREEN") mcolor("$DKGREEN")
+>  mlcolor(white) lwidth(vthick) msize(medium)), ///
+>     yline(100, lcolor("$GREY") lwidth(thin))                                            
+>  ///
+>     text(`lv' 2026.2 "Vet visits", place(e) color("$RUST") size(medsmall))              
+>  ///
+>     text(`lf' 2026.2 "Feed", place(e) color("$GOLD") size(medsmall))                    
+>  ///
+>     text(`lc' 2026.2 "Prices overall", place(e) color("$GREY") size(medsmall))          
+>  ///
+>     text(`lw' 2026.2 "Show weekend", place(e) color("$DKGREEN") size(medsmall))         
+>  ///
+>     text(`lh' 2026.2 "Hay (grass and other)", place(e) color("$TEAL") size(medsmall))   
+>  ///
+>     xlabel(2013(2)2025, labcolor("$INK") labsize(large) noticks) xscale(range(2012.7 202
+> 9.5)) ///
+>     ylabel(80(20)160, angle(0) labcolor("$GREY") glcolor("$GRID") noticks) yscale(range(
+> 75 162)) ///
+>     ytitle("Price compared with 2019 (2019 = 100)", color("$GREY")) xtitle("Year", color
+> ("$GREY")) ///
+>     title(`"{fontface "Lora":Hay and feed swing. The vet bill only goes up.}"', $TTL)   
+>    ///
+>     subtitle("Price compared with 2019 (2019 = 100), yearly average", $SUB)             
+>   ///
+>     caption(`"{fontface "Lora":Hay is back near 2019 prices after the 2022-23 spike. Vet
+>  prices never came down.}"', $CAP) ///
+>     note("Publicly available price data and prize lists for recognized dressage shows. 2
+> 026 = January to November (hay: to October).", $NOTE) ///
+>     legend(off) $GBG xsize(12.8) ysize(8.1)
+
+. quietly graph export "$figs/extra_over_time.png", replace width(2400)
+
+. 
+. * ---- G.3  Extra: board index over time --------------------------------------------
+. use "$data/board_index.dta", clear
+
+. merge 1:1 year using "$data/prices_yearly_wide.dta", keepusing(idxCUURSA0) nogen
+(note: variable year was int, now float to accommodate using data's values)
+
+    Result                           # of obs.
+    -----------------------------------------
+    not matched                             0
+    matched                                14  
+    -----------------------------------------
+
+. sort year
+
+. quietly summarize board if year == 2026
+
+. local lb = r(mean) + 2
+
+. local bch = string(round(r(mean) - 100), "%9.0f")
+
+. quietly summarize idxCUURSA0 if year == 2026
+
+. local lc = r(mean) - 3
+
+. local cch = string(round(r(mean) - 100), "%9.0f")
+
+. twoway (line idxCUURSA0 year, lcolor("$GREY") lwidth(thick) lpattern(shortdash))        
+>  ///
+>        (connected board year, lcolor("$RUST") mcolor("$RUST") mlcolor(white) lwidth(vthi
+> ck) msize(medium)), ///
+>     yline(100, lcolor("$GREY") lwidth(thin))                                            
+>  ///
+>     text(`lb' 2026.2 "Board index", place(e) color("$RUST") size(medsmall))             
+>  ///
+>     text(`lc' 2026.2 "Prices overall", place(e) color("$GREY") size(medsmall))          
+>  ///
+>     xlabel(2013(2)2025, labcolor("$INK") labsize(large) noticks) xscale(range(2012.7 202
+> 8.5)) ///
+>     ylabel(80(20)140, angle(0) labcolor("$GREY") glcolor("$GRID") noticks) yscale(range(
+> 80 145)) ///
+>     ytitle("Cost compared with 2019 (2019 = 100)", color("$GREY")) xtitle("Year", color(
+> "$GREY")) ///
+>     title(`"{fontface "Lora":What it costs a barn to keep your horse}"', $TTL)          
+>   ///
+>     subtitle("Board index: what a boarding barn pays for labor, hay, bedding, the barn a
+> nd utilities (2019 = 100)", $SUB) ///
+>     caption(`"{fontface "Lora":Full board costs a barn about `bch'% more than in 2019; p
+> rices overall, `cch'%.}"', $CAP) ///
+>     note("Publicly available price data (wages, hay prices, producer and consumer price 
+> indexes), weighted by a published 2016 extension budget for full board.", $NOTE) ///
+>     legend(off) $GBG xsize(12.8) ysize(8.1)
+
+. quietly graph export "$figs/extra_board_index.png", replace width(2400)
+
+. 
+. log close
+      name:  <unnamed>
+       log:  D:/datadrivendressage/output/horsecosts/logs/horse_costs.log
+  log type:  text
+ closed on:  18 Dec 2026, 10:51:46
+------------------------------------------------------------------------------------------
