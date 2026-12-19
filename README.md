@@ -1,7 +1,7 @@
 # datadrivendressage: analysis code
 
 Code and logs behind the posts on [datadrivendressage](https://datadrivendressage.substack.com).
-Each post has its own folder, named by publish date. Inside is the Stata do-file and the log it produced. The posts before "Does the judge matter?" share one folder.
+Each post has its own folder, named by publish date. Inside is the Stata do-file and the log it produced. The posts before "Does the judge matter?" share one folder. Parts 4-8 of the MER series have their own repository, [mer-series-parts-4-8](https://github.com/datadrivendressage/mer-series-parts-4-8).
 
 | Date | Post | Folder |
 |---|---|---|
@@ -19,6 +19,9 @@ Each post has its own folder, named by publish date. Inside is the Stata do-file
 | 2026-12-17 | [Preventing the “Dressage Disaster”: Does Meeting the MER Mean You're Ready to Move Up?](https://datadrivendressage.substack.com/p/preventing-the-dressage-disaster) | [2026-12-17-2_moving-up](posts/2026-12-17-2_moving-up) |
 | 2026-12-17 | Where are the show deserts? (link to come) | [2026-12-17-3_show-deserts](posts/2026-12-17-3_show-deserts) |
 | 2026-12-18 | What does it cost to keep a horse? (link to come) | [2026-12-18_horse-costs](posts/2026-12-18_horse-costs) |
+| — | Eventing after their MER: participation and safety (link to come) | [mer-series-parts-4-8](https://github.com/datadrivendressage/mer-series-parts-4-8) |
+| — | Follow the money: USDF and USEF (link to come) | [mer-series-parts-4-8](https://github.com/datadrivendressage/mer-series-parts-4-8) |
+| — | How big a hit could the MER be? (link to come) | [mer-series-parts-4-8](https://github.com/datadrivendressage/mer-series-parts-4-8) |
 
 ## Disclaimer
 
