@@ -1,6 +1,6 @@
 # Where are the show deserts?
 
-Post: link to come
+Post: https://datadrivendressage.substack.com/p/where-are-the-show-deserts
 
 Published: 2026-12-17
 
