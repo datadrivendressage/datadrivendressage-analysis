@@ -1,7 +1,7 @@
 # datadrivendressage: analysis code
 
 Code and logs behind the posts on [datadrivendressage](https://datadrivendressage.substack.com).
-Each post has its own folder, named by publish date. Inside is the Stata do-file and the log it produced. The posts before "Does the judge matter?" share one folder. Parts 4-8 of the MER series have their own repository, [mer-series-parts-4-8](https://github.com/datadrivendressage/mer-series-parts-4-8).
+Each post has its own folder, named by publish date. Inside is the Stata do-file and the log it produced. The posts before "Does the judge matter?" share one folder. The eventing and Follow the Money posts have their own repository, [cost-series-and-eventing-safety](https://github.com/datadrivendressage/cost-series-and-eventing-safety).
 
 | Date | Post | Folder |
 |---|---|---|
@@ -17,12 +17,18 @@ Each post has its own folder, named by publish date. Inside is the Stata do-file
 | 2026-12-16 | [Does the judge matter?](https://datadrivendressage.substack.com/p/does-the-judge-matter) | [2026-12-16-2_does-the-judge-matter](posts/2026-12-16-2_does-the-judge-matter) |
 | 2026-12-17 | [Does the New MER mean you just buy a fancy warmblood?](https://datadrivendressage.substack.com/p/does-the-new-mer-mean-you-just-buy) | [2026-12-17_buy-the-warmblood](posts/2026-12-17_buy-the-warmblood) |
 | 2026-12-17 | [Preventing the “Dressage Disaster”: Does Meeting the MER Mean You're Ready to Move Up?](https://datadrivendressage.substack.com/p/preventing-the-dressage-disaster) | [2026-12-17-2_moving-up](posts/2026-12-17-2_moving-up) |
-| 2026-12-17 | Where are the show deserts? (link to come) | [2026-12-17-3_show-deserts](posts/2026-12-17-3_show-deserts) |
-| 2026-12-18 | What does it cost to keep a horse? (link to come) | [2026-12-18_horse-costs](posts/2026-12-18_horse-costs) |
+| 2026-12-17 | [Where are the show deserts?](https://datadrivendressage.substack.com/p/where-are-the-show-deserts) | [2026-12-17-3_show-deserts](posts/2026-12-17-3_show-deserts) |
+| 2026-12-18 | [What Does It Cost to Show? Eight Years of Prize Lists Versus Inflation](https://datadrivendressage.substack.com/p/what-does-it-cost-to-show-eight-years) | [2026-12-18_horse-costs](posts/2026-12-18_horse-costs) |
 | 2026-12-24 | The collective marks series, Parts 1-14 (links to come) | [2026-12-24_collectives-series](posts/2026-12-24_collectives-series) |
-| — | Eventing after their MER: participation and safety (link to come) | [mer-series-parts-4-8](https://github.com/datadrivendressage/mer-series-parts-4-8) |
-| — | Follow the money: USDF and USEF (link to come) | [mer-series-parts-4-8](https://github.com/datadrivendressage/mer-series-parts-4-8) |
-| — | How big a hit could the MER be? (link to come) | [mer-series-parts-4-8](https://github.com/datadrivendressage/mer-series-parts-4-8) |
+| 2026-12-20 | [The Eventing MER: Part 1--What happened to participation and move-ups?](https://datadrivendressage.substack.com/p/the-eventing-mer-part-1-what-happened) | [cost-series-and-eventing-safety](https://github.com/datadrivendressage/cost-series-and-eventing-safety) |
+| 2026-12-21 | [The Eventing MER: Part 2--Did Eventing Get Safer?](https://datadrivendressage.substack.com/p/the-eventing-mer-part-2-did-eventing) | [cost-series-and-eventing-safety](https://github.com/datadrivendressage/cost-series-and-eventing-safety) |
+| 2026-12-22 | [Follow the Money: Part 1--Does USDF Make Money?](https://datadrivendressage.substack.com/p/follow-the-money-part-1-does-usdf) | [cost-series-and-eventing-safety](https://github.com/datadrivendressage/cost-series-and-eventing-safety) |
+| 2026-12-23 | [Follow the Money: Part 2--Does USEF Make Money?](https://datadrivendressage.substack.com/p/follow-the-money-part-2-does-usef) | [cost-series-and-eventing-safety](https://github.com/datadrivendressage/cost-series-and-eventing-safety) |
+| 2026-12-24 | [Follow the Money: Part 3--How Big a Hit Could the MER Be?](https://datadrivendressage.substack.com/p/follow-the-money-part-3-how-big-a) | [cost-series-and-eventing-safety](https://github.com/datadrivendressage/cost-series-and-eventing-safety) |
+| 2026-12-25 | [The Collective Marks Part 1: With a 6 on gaits, 1 in 3 tests reaches a 60%, but only 1 in 9 tests reaches a 63%](https://datadrivendressage.substack.com/p/the-collective-marks-part-1-i-looked) | [2026-12-27_collectives-parts-1-5](posts/2026-12-27_collectives-parts-1-5) |
+| 2026-12-26 | [The Collective Marks Part 2: The best moving horse wins 70% of classes](https://datadrivendressage.substack.com/p/the-collective-marks-part-1-the-best) | [2026-12-27_collectives-parts-1-5](posts/2026-12-27_collectives-parts-1-5) |
+| 2026-12-27 | [The Collective Marks Part 3: I looked at gaits score by breed](https://datadrivendressage.substack.com/p/the-collective-marks-part-2-i-looked) | [2026-12-27_collectives-parts-1-5](posts/2026-12-27_collectives-parts-1-5) |
+| — | The Collective Marks Parts 4 and 5 (links to come) | [2026-12-27_collectives-parts-1-5](posts/2026-12-27_collectives-parts-1-5) |
 
 ## Disclaimer
 
