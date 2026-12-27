@@ -1,6 +1,6 @@
-# What does it cost to keep a horse?
+# What Does It Cost to Show? Eight Years of Prize Lists Versus Inflation
 
-Post: link to come
+Post: https://datadrivendressage.substack.com/p/what-does-it-cost-to-show-eight-years
 
 Published: 2026-12-18
 
