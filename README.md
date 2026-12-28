@@ -29,6 +29,7 @@ Each post has its own folder, named by publish date. Inside is the Stata do-file
 | 2026-12-26 | [The Collective Marks Part 2: The best moving horse wins 70% of classes](https://datadrivendressage.substack.com/p/the-collective-marks-part-1-the-best) | [2026-12-27_collectives-parts-1-5](posts/2026-12-27_collectives-parts-1-5) |
 | 2026-12-27 | [The Collective Marks Part 3: I looked at gaits score by breed](https://datadrivendressage.substack.com/p/the-collective-marks-part-2-i-looked) | [2026-12-27_collectives-parts-1-5](posts/2026-12-27_collectives-parts-1-5) |
 | — | The Collective Marks Parts 4 and 5 (links to come) | [2026-12-27_collectives-parts-1-5](posts/2026-12-27_collectives-parts-1-5) |
+| — | Breaking Down USEF's MER Numbers, Parts 1-6 (links to come) | [2026-12-28_mer-numbers-series](posts/2026-12-28_mer-numbers-series) |
 
 ## Disclaimer
 
