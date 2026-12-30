@@ -5,9 +5,9 @@
   number in the judge post.
 
   HOW TO RUN
-      do "D:/datadrivendressage/do/judges.do"
+      do "path/to/datadrivendressage/do/judges.do"
       Raw files are read from the raw folder (global raw); results are written
-      to D:/datadrivendressage/data (global root). Change those two lines
+      to path/to/datadrivendressage/data (global root). Change those two lines
       if either folder moves.
 
   ONE-TIME SETUP
@@ -20,7 +20,7 @@
         shows/           year files  
         shows/old/       earlier downloads (only used to fill in missing breeds)
         xwalks/          xwalk_breed.csv, xwalk_judge.csv, xwalk_region.csv
-      On D:/datadrivendressage:
+      On path/to/datadrivendressage:
         do/              this file
         data/            judge_scores_long.dta is saved here
         data/output/     working files, results tables and the logs
@@ -54,7 +54,7 @@ set more off
 
 * >>> CHANGE THESE TWO LINES to your own folders <<<
 global raw   "path/to/datadrivendressage/raw"
-global root  "D:/datadrivendressage"
+global root  "path/to/datadrivendressage"
 global shows "$raw/shows"
 global old   "$raw/shows/old"
 global xw    "$raw/xwalks"
