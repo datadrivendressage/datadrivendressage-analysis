@@ -78,7 +78,7 @@ global intl  "$raw/fei/dressage_judging_data"    // international results (Parts
 * Lowest level kept: 0 = Intro, 1 = Training (highest is always Fourth).
 global lvlo  1
 * Outputs go OUTSIDE the root, in this do-file's own folder.
-global outroot "D:/datadrivendressage"         // <-- where outputs and logs go
+global outroot "."                             // <-- where outputs and logs go
 global post  "collectives_series"             // <-- name of this series' folder
 global outdir "$outroot/output/$post"
 global data  "$outdir/data"
@@ -214,8 +214,8 @@ restore
 merge 1:1 sheet row using `names', nogenerate
 replace movement = newname if newname != ""
 drop newname ce row
-gen ss_division = ""
-keep src sheet cls lvl judge rider horse movement coef mark year date opct show_id class_id horse_id class_name ss_division
+gen srB_division = ""
+keep src sheet cls lvl judge rider horse movement coef mark year date opct show_id class_id horse_id class_name srB_division
 tempfile srA
 quietly save `srA'
 
@@ -239,7 +239,7 @@ gen lvl = cond(inlist(lw, "intro", "introductory"), 0, cond(lw == "training", 1,
           cond(lw == "second", 3, cond(lw == "third", 4, cond(lw == "fourth", 5, .))))))
 drop if missing(lvl)
 drop if ustrregexm(cn, "freestyle|musical|kur|pas de|quadrille|equitation|seat|western|eventing|in.hand|materiale|para|young horse|dsh|sport horse")
-gen src   = "ss"
+gen src   = "srB"
 gen sheet = "s" + sheet_id
 gen cls   = "s" + show_id + "_" + class_no + "_" + class_date
 rename (judge_name item_text) (judge movement)
@@ -251,11 +251,11 @@ gen year = string(year(date(class_date, "MDY")))
 gen double date = date(class_date, "MDY")
 format date %td
 gen double opct = real(total)                 // official final % of the ride (after error deductions; all judges averaged)
-rename division ss_division
+rename division srB_division
 replace show_id = ""                          // srA-only join keys stay blank here
 gen class_id = ""
 gen horse_id = ""
-keep src sheet cls lvl judge rider horse movement coef mark year date opct show_id class_id horse_id class_name ss_division
+keep src sheet cls lvl judge rider horse movement coef mark year date opct show_id class_id horse_id class_name srB_division
 append using `srA'
 
 * ---- 0.4 one row per judge sheet --------------------------------------------
@@ -282,7 +282,7 @@ gen byte n_subm = issubm & !missing(mark)
 gen byte n_rid = isrid & !missing(mark)
 preserve
 bysort sheet: keep if _n == 1
-keep sheet src cls lvl judge rider horse year date opct show_id class_id horse_id class_name ss_division
+keep sheet src cls lvl judge rider horse year date opct show_id class_id horse_id class_name srB_division
 tempfile info
 quietly save `info'
 restore
@@ -316,7 +316,7 @@ bysort cj: gen ncj = _N
 keep if ncj >= 2
 * one ride = the sheet id without the judge seat (result_source_a); Show_source_b sheets are one ride each
 gen ride = ustrregexra(sheet, "_[^_]*$", "") if src == "srA"
-replace ride = sheet if src == "ss"
+replace ride = sheet if src == "srB"
 count
 display as text "Expect: 212,493 judge sheets (Training-Fourth, gaits 4+, classes with 2+ horses)"
 quietly save "$data/sheets_part1.dta", replace
@@ -681,7 +681,7 @@ restore
 * the horse's usual gaits mark at OTHER shows (3+ sheets elsewhere)
 * show: result_source_a "h" + show id (any year); Show_source_b the first part of the class key
 gen show = "h" + show_id if src == "srA"
-replace show = ustrregexs(1) if src == "ss" & ustrregexm(cls, "^(s[^_]*)_")
+replace show = ustrregexs(1) if src == "srB" & ustrregexm(cls, "^(s[^_]*)_")
 bysort hk show: egen double s_show = total(gaits)
 bysort hk show: gen n_show = _N
 bysort hk: egen double s_all = total(gaits)
@@ -1187,10 +1187,10 @@ drop fine_c sub_c fine_n sub_n
 gen grp = fine
 * rider status
 divof class_name division
-replace division = "" if src == "ss"
-replace division = "AA"   if src == "ss" & ustrtrim(ss_division) == "Amateur"
-replace division = "Open" if src == "ss" & ustrtrim(ss_division) == "Open"
-replace division = "JR"   if src == "ss" & inlist(ustrtrim(ss_division), "JR/YR", "Junior")
+replace division = "" if src == "srB"
+replace division = "AA"   if src == "srB" & ustrtrim(srB_division) == "Amateur"
+replace division = "Open" if src == "srB" & ustrtrim(srB_division) == "Open"
+replace division = "JR"   if src == "srB" & inlist(ustrtrim(srB_division), "JR/YR", "Junior")
 rideryear division sdiv
 merge m:1 rk year using `hr', keep(master match) nogenerate
 gen status = division
@@ -6515,13 +6515,11 @@ log close
 
 * ---- Copy outputs to the synced output folder ------------------------------------
 * Runs AFTER the log is closed, so the synced path never shows up in the log.
-* Default: <your user folder>/Dropbox/datadrivendressage/output, built from the
-* USERPROFILE environment variable (no names written in this file). Missing
-* folders are created. To use another folder, set syncout; leave it "" for the default.
+* Default: $outroot/synced. Missing folders are created. To use another folder,
+* set syncout; leave it "" for the default.
 global syncout ""
 if "$syncout" == "" {
-    local home : env USERPROFILE
-    global syncout "`home'/Dropbox/datadrivendressage/output"
+    global syncout "$outroot/synced"
 }
 capture program drop mkdirp
 program define mkdirp
