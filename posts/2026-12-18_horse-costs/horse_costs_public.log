@@ -1,6 +1,6 @@
 ------------------------------------------------------------------------------------------
       name:  <unnamed>
-       log:  D:/datadrivendressage/output/horsecosts/logs/horse_costs.log
+       log:  <output folder>/output/horsecosts/logs/horse_costs.log
   log type:  text
  opened on:  18 Dec 2026, 10:51:23
 
@@ -837,7 +837,7 @@ xij variables:
 . quietly save "$data/levels.dta", replace
 
 . export delimited using "$data/levels.csv", replace
-file D:/datadrivendressage/output/horsecosts/data/levels.csv saved
+file <output folder>/output/horsecosts/data/levels.csv saved
 
 . * Expect (2019 -> 2026): weekend $401 -> $500 (+25%); at inflation $521 (CPI +30%);
 . *   stall $114 -> $150, office $31 -> $40, class $45 -> $55, FEI $55 -> $70;
@@ -1064,8 +1064,8 @@ file D:/datadrivendressage/output/horsecosts/data/levels.csv saved
 . quietly save "$data/prices_monthly.dta", replace
 
 . export delimited using "$data/prices_monthly.csv", replace
-(note: file D:/datadrivendressage/output/horsecosts/data/prices_monthly.csv not found)
-file D:/datadrivendressage/output/horsecosts/data/prices_monthly.csv saved
+(note: file <output folder>/output/horsecosts/data/prices_monthly.csv not found)
+file <output folder>/output/horsecosts/data/prices_monthly.csv saved
 
 . 
 . * ---- H.2  Change 2019 -> 2026 (same months in both years) -------------------------
@@ -1098,7 +1098,7 @@ file D:/datadrivendressage/output/horsecosts/data/prices_monthly.csv saved
 
 . postfile `P' str40 item str12 group double(a b p infl) using "$data/changes.dta", replac
 > e
-(note: file D:/datadrivendressage/output/horsecosts/data/changes.dta not found)
+(note: file <output folder>/output/horsecosts/data/changes.dta not found)
 
 . samemonths CUUR0000SA0 2019 2026
 (2,046 observations deleted)
@@ -1258,8 +1258,8 @@ Gas for a 145-mile round trip at 10 mpg:  38.29 ->  58.21
            Class fee: Training-Fourth    45.02    55.00   22.2   30.3        0  
 
 . export delimited using "$data/changes.csv", replace
-(note: file D:/datadrivendressage/output/horsecosts/data/changes.csv not found)
-file D:/datadrivendressage/output/horsecosts/data/changes.csv saved
+(note: file <output folder>/output/horsecosts/data/changes.csv not found)
+file <output folder>/output/horsecosts/data/changes.csv saved
 
 . display "Inflation 2019 -> 2026 (same months): " %4.1f `cpi' "%"
 Inflation 2019 -> 2026 (same months): 30.3%
@@ -1302,8 +1302,8 @@ Inflation 2019 -> 2026 (same months): 30.3%
 . quietly save "$data/prices_yearly.dta", replace
 
 . export delimited using "$data/prices_yearly.csv", replace
-(note: file D:/datadrivendressage/output/horsecosts/data/prices_yearly.csv not found)
-file D:/datadrivendressage/output/horsecosts/data/prices_yearly.csv saved
+(note: file <output folder>/output/horsecosts/data/prices_yearly.csv not found)
+file <output folder>/output/horsecosts/data/prices_yearly.csv saved
 
 . keep series year idx
 
@@ -1508,8 +1508,8 @@ CPI 2019 -> 2026:  30.3%
 . quietly save "$data/board_index.dta", replace
 
 . export delimited using "$data/board_index.csv", replace
-(note: file D:/datadrivendressage/output/horsecosts/data/board_index.csv not found)
-file D:/datadrivendressage/output/horsecosts/data/board_index.csv saved
+(note: file <output folder>/output/horsecosts/data/board_index.csv not found)
+file <output folder>/output/horsecosts/data/board_index.csv saved
 
 . quietly summarize board if year == 2026
 
@@ -1568,7 +1568,7 @@ variable ord was byte now float
 . quietly save "$data/changes.dta", replace
 
 . export delimited using "$data/changes.csv", replace
-file D:/datadrivendressage/output/horsecosts/data/changes.csv saved
+file <output folder>/output/horsecosts/data/changes.csv saved
 
 . 
 . /******************************************************************************
@@ -1850,7 +1850,7 @@ variable blab was str40 now str49
 . 
 . log close
       name:  <unnamed>
-       log:  D:/datadrivendressage/output/horsecosts/logs/horse_costs.log
+       log:  <output folder>/output/horsecosts/logs/horse_costs.log
   log type:  text
  closed on:  18 Dec 2026, 10:51:46
 ------------------------------------------------------------------------------------------
