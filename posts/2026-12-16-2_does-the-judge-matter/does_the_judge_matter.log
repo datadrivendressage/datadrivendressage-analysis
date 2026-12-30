@@ -1,6 +1,6 @@
 ------------------------------------------------------------------------------------------
       name:  <unnamed>
-       log:  D:/datadrivendressage/data/output/judges_full.log
+       log:  <output folder>/data/output/judges_full.log
   log type:  text
  opened on:  16 Dec 2026, 15:36:49
 
@@ -912,7 +912,7 @@ Each row is the gap vs. its reference group: warmblood, Open rider, gelding, S j
 .  
 . log close
       name:  <unnamed>
-       log:  D:/datadrivendressage/data/output/judges_full.log
+       log:  <output folder>/data/output/judges_full.log
   log type:  text
  closed on:  16 Dec 2026, 15:38:02
 ------------------------------------------------------------------------------------------
