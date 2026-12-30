@@ -1,6 +1,6 @@
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
       name:  <unnamed>
-       log:  D:/datadrivendressage/data/output/medalists.log
+       log:  <output folder>/data/output/medalists.log
   log type:  text
  opened on:  16 Dec 2026, 17:51:34
 
@@ -3773,7 +3773,7 @@ xij variables:
 . 
 . log close
       name:  <unnamed>
-       log:  D:/datadrivendressage/data/output/medalists.log
+       log:  <output folder>/data/output/medalists.log
   log type:  text
  closed on:  16 Dec 2026, 17:53:04
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
